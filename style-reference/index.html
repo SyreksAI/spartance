@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Design system — Маршрут ИИ</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../css/design-system.css" />
+    <style>
+      .ds-page { padding: 32px 24px 64px; max-width: 960px; margin: 0 auto; }
+      .ds-block { margin-bottom: 40px; }
+      .ds-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    </style>
+  </head>
+  <body>
+    <div class="ds-page">
+      <p class="demo-label">Design system reference</p>
+      <h1 style="font-size:var(--text-page);font-weight:600;color:var(--text);margin-bottom:8px">Компоненты</h1>
+      <p style="margin-bottom:32px"><a href="../index.html">Продукт</a> · <a href="../app/overview.html">Приложение</a> · <a href="../docs/STYLE-GUIDE.md">STYLE-GUIDE</a></p>
+
+      <section class="ds-block">
+        <h2 style="font-size:var(--text-section);font-weight:600;color:var(--text);margin-bottom:16px">Кнопки</h2>
+        <div class="ds-row">
+          <button type="button" class="btn btn-primary">Primary</button>
+          <button type="button" class="btn btn-secondary">Secondary</button>
+          <button type="button" class="btn btn-ghost">Ghost</button>
+          <button type="button" class="btn btn-primary" disabled>Disabled</button>
+        </div>
+      </section>
+
+      <section class="ds-block">
+        <h2 style="font-size:var(--text-section);font-weight:600;color:var(--text);margin-bottom:16px">Статусы</h2>
+        <div class="ds-row">
+          <span class="status">Default</span>
+          <span class="status status-info">In progress</span>
+          <span class="status status-success">KPI met</span>
+          <span class="status status-warning">Pending</span>
+        </div>
+      </section>
+
+      <section class="ds-block">
+        <h2 style="font-size:var(--text-section);font-weight:600;color:var(--text);margin-bottom:16px">Metric</h2>
+        <p class="metric">₽ 1 200 000</p>
+        <p class="metric-label">Прогноз эффекта (демо)</p>
+      </section>
+
+      <section class="ds-block card card-pad">
+        <h2 style="font-size:var(--text-section);font-weight:600;color:var(--text);margin-bottom:16px">Data table</h2>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Колонка</th><th>Значение</th><th>Статус</th></tr></thead>
+            <tbody>
+              <tr><td>Пилот</td><td>#P-1042</td><td><span class="status status-info">Active</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </body>
+</html>
