@@ -9,7 +9,7 @@ export default defineConfig({
     outDir: "dist",
     emptyOutDir: true,
     rollupOptions: {
-      input: "index.html",
+      input: ["index.html", "executor/index.html"],
     },
   },
   server: {
