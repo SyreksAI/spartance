@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="css/marketing.css" />
+    <link rel="stylesheet" href="/css/marketing.css" />
   </head>
   <body>
     <header class="marketing-header">
@@ -33,76 +33,10 @@
     </header>
 
     <section class="hero hero--fullscreen">
-      <div class="container hero-shell">
-        <form class="hero-intake" id="heroIntake" autocomplete="off">
-          <label class="visually-hidden" for="problemInput">Опишите вашу проблему</label>
-          <input
-            class="hero-intake-input"
-            id="problemInput"
-            type="text"
-            name="problem"
-            placeholder="Опишите вашу проблему..."
-            maxlength="500"
-          />
-          <button type="submit" class="btn btn-primary hero-intake-btn" id="heroProcessBtn">Обработать</button>
-        </form>
-
-        <div class="hero-grid">
-        <div>
-          <p class="eyebrow">Enterprise · внедрение ИИ с измеримым результатом</p>
-          <h1>От бизнес-задачи до результата внедрения ИИ</h1>
-          <p class="hero-lead">
-            Определите потенциал автоматизации, найдите подходящее решение и запустите пилот с
-            измеримыми показателями эффективности.
-          </p>
-          <div class="hero-cta">
-            <a class="btn btn-primary" href="app/diagnost.html">Начать диагностику</a>
-            <a class="btn btn-secondary" href="how-it-works.html">Как это работает</a>
-          </div>
-          <ul class="hero-points">
-            <li><span class="demo-label">Демо</span> — показатели ниже для иллюстрации интерфейса</li>
-            <li>Диагностика, подбор решения и пилот в одном рабочем пространстве</li>
-            <li>Контроль KPI и статус бюджета до подтверждения результата</li>
-          </ul>
-        </div>
-
-        <figure class="preview-panel" id="heroPreview" aria-label="Результат обработки" aria-live="polite">
-          <div class="preview-toolbar">
-            <span id="previewTitle">Рабочее пространство · ожидает ввод</span>
-            <span class="status" id="previewStatusBadge">Черновик</span>
-          </div>
-          <figcaption class="visually-hidden">Структурированный результат диагностики</figcaption>
-          <div class="preview-body">
-            <div>
-              <div class="progress" style="margin-bottom: var(--space-2)">
-                <div class="progress-bar" id="previewProgress" style="width: 0%"></div>
-              </div>
-              <span class="demo-label" id="previewStage">Этап 1 из 4 · введите проблему и нажмите «Обработать»</span>
-            </div>
-            <dl class="preview-row">
-              <dt>Проблема</dt>
-              <dd id="outProblem" class="preview-placeholder">—</dd>
-            </dl>
-            <dl class="preview-row">
-              <dt>Решение</dt>
-              <dd id="outSolution" class="preview-placeholder">—</dd>
-            </dl>
-            <dl class="preview-row">
-              <dt>Эффект (оценка)</dt>
-              <dd id="outEffect" class="preview-placeholder">—</dd>
-            </dl>
-            <dl class="preview-row">
-              <dt>Пилот</dt>
-              <dd id="outPilot" class="preview-placeholder">—</dd>
-            </dl>
-            <dl class="preview-row">
-              <dt>Статус</dt>
-              <dd id="outStatus"><span class="status">Не обработано</span></dd>
-            </dl>
-          </div>
-        </figure>
-        </div>
-      </div>
+      <div class="container hero-shell" id="hero-shell-root"></div>
+      <noscript>
+        <div class="container" style="padding: 24px">Включите JavaScript или выполните npm run dev</div>
+      </noscript>
     </section>
 
     <section class="page-section">
@@ -150,7 +84,7 @@
         border: 0;
       }
     </style>
-    <script src="js/marketing.js"></script>
-    <script src="js/hero-intake.js"></script>
+    <script type="module" src="/js/marketing.js"></script>
+    <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

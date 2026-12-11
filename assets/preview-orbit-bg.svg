@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 520" fill="none" aria-hidden="true">
+  <defs>
+    <radialGradient id="fade" cx="50%" cy="52%" r="55%">
+      <stop offset="0%" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="72%" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#f7f8fa" stop-opacity="0.85"/>
+    </radialGradient>
+  </defs>
+  <!-- polar grid -->
+  <g stroke="#e2e8f0" stroke-width="1" opacity="0.9">
+    <circle cx="360" cy="278" r="88"/>
+    <circle cx="360" cy="278" r="148"/>
+    <circle cx="360" cy="278" r="208"/>
+    <line x1="360" y1="70" x2="360" y2="486"/>
+    <line x1="152" y1="278" x2="568" y2="278"/>
+    <line x1="213" y1="131" x2="507" y2="425"/>
+    <line x1="507" y1="131" x2="213" y2="425"/>
+  </g>
+  <!-- orbit ellipses -->
+  <g stroke="#94a3b8" stroke-width="1" opacity="0.35">
+    <ellipse cx="360" cy="278" rx="200" ry="72" transform="rotate(-28 360 278)"/>
+    <ellipse cx="360" cy="278" rx="190" ry="118" transform="rotate(18 360 278)"/>
+    <ellipse cx="360" cy="278" rx="165" ry="200" transform="rotate(62 360 278)"/>
+    <ellipse cx="360" cy="278" rx="218" ry="56" transform="rotate(-72 360 278)"/>
+  </g>
+  <!-- outer dot ring -->
+  <g fill="#94a3b8" opacity="0.35">
+    <circle cx="360" cy="88" r="2.2"/>
+    <circle cx="432" cy="96" r="2"/>
+    <circle cx="498" cy="128" r="2.2"/>
+    <circle cx="548" cy="178" r="2"/>
+    <circle cx="576" cy="240" r="2.2"/>
+    <circle cx="582" cy="308" r="2"/>
+    <circle cx="558" cy="372" r="2.2"/>
+    <circle cx="512" cy="424" r="2"/>
+    <circle cx="448" cy="456" r="2.2"/>
+    <circle cx="376" cy="468" r="2"/>
+    <circle cx="304" cy="456" r="2.2"/>
+    <circle cx="240" cy="424" r="2"/>
+    <circle cx="188" cy="372" r="2.2"/>
+    <circle cx="152" cy="308" r="2"/>
+    <circle cx="138" cy="240" r="2.2"/>
+    <circle cx="142" cy="178" r="2"/>
+    <circle cx="168" cy="128" r="2.2"/>
+    <circle cx="212" cy="96" r="2"/>
+    <circle cx="288" cy="88" r="2.2"/>
+  </g>
+  <!-- scatter dots -->
+  <g fill="#cbd5e1" opacity="0.55">
+    <circle cx="318" cy="214" r="1.2"/>
+    <circle cx="402" cy="198" r="1"/>
+    <circle cx="448" cy="268" r="1.2"/>
+    <circle cx="410" cy="332" r="1"/>
+    <circle cx="328" cy="348" r="1.2"/>
+    <circle cx="278" cy="292" r="1"/>
+    <circle cx="392" cy="248" r="1"/>
+    <circle cx="352" cy="302" r="1.2"/>
+    <circle cx="296" cy="252" r="1"/>
+    <circle cx="424" cy="288" r="1.2"/>
+  </g>
+  <!-- perimeter nodes (outline only, no fill blobs) -->
+  <g stroke="#64748b" stroke-width="1" fill="none" opacity="0.45">
+    <circle cx="360" cy="78" r="10"/>
+    <circle cx="360" cy="78" r="18" opacity="0.35"/>
+    <circle cx="562" cy="198" r="10"/>
+    <circle cx="562" cy="198" r="18" opacity="0.35"/>
+    <circle cx="562" cy="358" r="10"/>
+    <circle cx="562" cy="358" r="18" opacity="0.35"/>
+    <circle cx="360" cy="478" r="10"/>
+    <circle cx="360" cy="478" r="18" opacity="0.35"/>
+    <circle cx="158" cy="358" r="10"/>
+    <circle cx="158" cy="358" r="18" opacity="0.35"/>
+    <circle cx="158" cy="198" r="10"/>
+    <circle cx="158" cy="198" r="18" opacity="0.35"/>
+  </g>
+  <g fill="#64748b" opacity="0.5">
+    <circle cx="360" cy="78" r="3"/>
+    <circle cx="562" cy="198" r="3"/>
+    <circle cx="562" cy="358" r="3"/>
+    <circle cx="360" cy="478" r="3"/>
+    <circle cx="158" cy="358" r="3"/>
+    <circle cx="158" cy="198" r="3"/>
+  </g>
+  <!-- center hub -->
+  <circle cx="360" cy="278" r="22" fill="#2563eb" fill-opacity="0.12" stroke="#2563eb" stroke-opacity="0.35"/>
+  <text x="360" y="284" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="600" fill="#2563eb" fill-opacity="0.7">ИИ</text>
+  <rect width="720" height="520" fill="url(#fade)" pointer-events="none"/>
+</svg>

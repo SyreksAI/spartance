@@ -4,7 +4,19 @@
 
 ## Запуск
 
-1. Откройте **`index.html`** — главная (лендинг).
+**Главная (React + Vite):**
+
+```bash
+npm install
+npm run dev
+```
+
+Сборка: `npm run build` → папка `dist/`. Просмотр сборки: `npm run preview`.
+
+После `npm run dev` откройте в браузере **http://localhost:5173/**  
+Не открывайте `index.html` двойным щелчком (`file://`) — hero на React не загрузится.
+
+1. **http://localhost:5173/** — главная (лендинг).
 2. **`login.html`** → демо-кабинет **`app/overview.html`**.
 3. Ключевые экраны приложения:
    - `app/diagnost.html` — AI-диагностика (stepper + документ)
