@@ -141,6 +141,11 @@ a:hover {
 
 .btn-primary:hover:not(:disabled) {
   background: var(--accent-hover);
+  color: #fff;
+}
+
+a.btn-primary:hover:not(:disabled) {
+  color: #fff;
 }
 
 .btn-secondary {

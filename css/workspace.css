@@ -30,16 +30,11 @@
   flex-shrink: 0;
 }
 
-.sidebar-brand .brand-mark {
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-sm);
-  background: var(--text);
-  color: #fff;
-  display: grid;
-  place-items: center;
-  font-size: 10px;
-  font-weight: 700;
+.sidebar-brand .brand-logo {
+  display: block;
+  height: 34px;
+  width: auto;
+  max-width: 142px;
 }
 
 .sidebar-nav {
