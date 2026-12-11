@@ -15,15 +15,23 @@ const initialPreview = {
   statusNode: <span className="status">Не обработано</span>,
 };
 
+const QUICK_TESTS = [
+  "Теряем лиды в мессенджерах",
+  "Долго считаем сметы",
+  "Перегруз поддержки в чатах",
+  "Юристы тонут в согласовании договоров",
+  "Не успеваем пополнять склад",
+];
+
 export default function HeroShell() {
   const [problem, setProblem] = useState("");
   const [inputError, setInputError] = useState(false);
   const [preview, setPreview] = useState(initialPreview);
+  const [activeQuick, setActiveQuick] = useState(null);
 
-  function handleSubmit(e) {
-    e.preventDefault();
-    const value = problem.trim();
-    if (!value) {
+  function runProcess(value) {
+    const trimmed = value.trim();
+    if (!trimmed) {
       setInputError(true);
       return;
     }
@@ -35,7 +43,7 @@ export default function HeroShell() {
     }));
 
     window.setTimeout(() => {
-      const data = analyzeProblem(value);
+      const data = analyzeProblem(trimmed);
       setPreview({
         ready: true,
         loading: false,
@@ -52,38 +60,52 @@ export default function HeroShell() {
     }, 650);
   }
 
+  function handleSubmit(e) {
+    e.preventDefault();
+    runProcess(problem);
+  }
+
+  function handleQuickTest(label) {
+    setProblem(label);
+    setActiveQuick(label);
+    runProcess(label);
+  }
+
   const placeholderClass = (text) =>
     text === "—" && !preview.ready ? "preview-placeholder" : undefined;
 
-  return (
-    <>
-      <form
-        className={`hero-intake${preview.loading ? " is-loading" : ""}`}
-        id="heroIntake"
-        autoComplete="off"
-        onSubmit={handleSubmit}
-      >
-        <label className="visually-hidden" htmlFor="problemInput">
-          Опишите вашу проблему
-        </label>
-        <input
-          className={`hero-intake-input${inputError ? " input-error" : ""}`}
-          id="problemInput"
-          type="text"
-          name="problem"
-          placeholder="Опишите вашу проблему..."
-          maxLength={500}
-          value={problem}
+  const intakeForm = (
+    <form
+      className={`hero-intake hero-intake--column${preview.loading ? " is-loading" : ""}`}
+      id="heroIntake"
+      autoComplete="off"
+      onSubmit={handleSubmit}
+    >
+      <label className="visually-hidden" htmlFor="problemInput">
+        Опишите вашу проблему
+      </label>
+      <input
+        className={`hero-intake-input${inputError ? " input-error" : ""}`}
+        id="problemInput"
+        type="text"
+        name="problem"
+        placeholder="Опишите вашу проблему..."
+        maxLength={500}
+        value={problem}
           onChange={(e) => {
             setProblem(e.target.value);
             if (inputError) setInputError(false);
+            setActiveQuick(null);
           }}
-        />
-        <button type="submit" className="btn btn-primary hero-intake-btn" id="heroProcessBtn">
-          Обработать
-        </button>
-      </form>
+      />
+      <button type="submit" className="btn btn-primary hero-intake-btn" id="heroProcessBtn">
+        Обработать
+      </button>
+    </form>
+  );
 
+  return (
+    <>
       <div className="hero-grid">
         <div>
           <p className="eyebrow">Enterprise · внедрение ИИ с измеримым результатом</p>
@@ -92,21 +114,22 @@ export default function HeroShell() {
             Определите потенциал автоматизации, найдите подходящее решение и запустите пилот с измеримыми
             показателями эффективности.
           </p>
-          <div className="hero-cta">
-            <a className="btn btn-primary" href="app/diagnost.html">
-              Начать диагностику
-            </a>
-            <a className="btn btn-secondary" href="how-it-works.html">
-              Как это работает
-            </a>
+          <div className="hero-intake-block">
+            {intakeForm}
+            <div className="hero-quick" role="group" aria-label="Быстрый тест сценариев">
+              {QUICK_TESTS.map((label) => (
+                <button
+                  key={label}
+                  type="button"
+                  className={`hero-quick-chip${activeQuick === label ? " is-active" : ""}`}
+                  disabled={preview.loading}
+                  onClick={() => handleQuickTest(label)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
-          <ul className="hero-points">
-            <li>
-              <span className="demo-label">Демо</span> — показатели ниже для иллюстрации интерфейса
-            </li>
-            <li>Диагностика, подбор решения и пилот в одном рабочем пространстве</li>
-            <li>Контроль KPI и статус бюджета до подтверждения результата</li>
-          </ul>
         </div>
 
         <div className="preview-panel-wrap">

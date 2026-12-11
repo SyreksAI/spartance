@@ -1,13 +1,54 @@
 @import url("design-system.css");
 
 :root {
-  --floating-header-offset: 16px;
+  --floating-header-offset-top: 10px;
+  --floating-header-offset-bottom: 8px;
   --floating-bar-h: 72px;
-  --floating-header-total: calc(var(--floating-header-offset) * 2 + var(--floating-bar-h));
+  --floating-header-total: calc(
+    var(--floating-header-offset-top) + var(--floating-bar-h) + var(--floating-header-offset-bottom)
+  );
 }
 
 body:has(.marketing-header) {
   padding-top: var(--floating-header-total);
+}
+
+.page-single-scroll {
+  scroll-behavior: smooth;
+}
+
+.page-anchor {
+  scroll-margin-top: calc(var(--floating-header-total) + 12px);
+}
+
+.page-has-dot-field {
+  position: relative;
+}
+
+#page-dot-root,
+.page-dot-field {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.page-dot-field canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.page-has-dot-field > .marketing-header {
+  z-index: 60;
+}
+
+.page-has-dot-field > .hero,
+.page-has-dot-field > .page-section,
+.page-has-dot-field > .footer {
+  position: relative;
+  z-index: 1;
 }
 
 .marketing-header {
@@ -16,7 +57,7 @@ body:has(.marketing-header) {
   left: 0;
   right: 0;
   z-index: 60;
-  padding: var(--floating-header-offset) max(10px, 1.25vw);
+  padding: var(--floating-header-offset-top) max(10px, 1.25vw) var(--floating-header-offset-bottom);
   background: transparent;
   border: none;
   height: auto;
@@ -72,22 +113,35 @@ body:has(.marketing-header) {
   align-items: center;
   justify-content: center;
   flex: 1;
-  gap: var(--space-1);
+  gap: 6px;
 }
 
 .marketing-nav a {
-  padding: 10px var(--space-4);
+  padding: 9px 15px;
   font-size: var(--text-body);
   font-weight: 500;
   color: var(--text-secondary);
-  border-radius: var(--radius-sm);
+  border-radius: 999px;
+  border: 1px solid transparent;
   text-decoration: none;
+  transition:
+    background 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease;
 }
 
-.marketing-nav a:hover,
+.marketing-nav a:hover {
+  color: var(--text);
+  background: rgba(16, 24, 40, 0.02);
+  border-color: transparent;
+}
+
 .marketing-nav a[aria-current="page"] {
   color: var(--text);
-  background: var(--bg);
+  font-weight: 600;
+  background: rgba(16, 24, 40, 0.028);
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .marketing-actions {
@@ -114,7 +168,7 @@ body:has(.marketing-header) {
   min-height: calc(100vh - var(--floating-header-total));
   display: flex;
   align-items: center;
-  padding: var(--space-6) 0;
+  padding: var(--space-3) 0 var(--space-6);
   box-sizing: border-box;
 }
 
@@ -214,6 +268,62 @@ body:has(.marketing-header) {
   pointer-events: none;
 }
 
+.hero-intake-block {
+  margin-top: var(--space-4);
+}
+
+.hero-intake--column {
+  margin: 0;
+  max-width: 100%;
+}
+
+.hero-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.hero-quick-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 8px 14px;
+  font-family: inherit;
+  font-size: var(--text-caption);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--text-secondary);
+  text-align: left;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  transition:
+    border-color var(--transition),
+    background var(--transition),
+    color var(--transition);
+}
+
+.hero-quick-chip:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--border-strong);
+  background: var(--surface);
+}
+
+.hero-quick-chip.is-active {
+  color: var(--text);
+  font-weight: 600;
+  border-color: rgba(37, 99, 235, 0.22);
+  background: rgba(239, 244, 255, 0.75);
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.06);
+}
+
+.hero-quick-chip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .preview-placeholder {
   color: var(--text-muted);
   font-weight: 500;
@@ -230,19 +340,16 @@ body:has(.marketing-header) {
 .preview-panel-wrap {
   position: relative;
   align-self: stretch;
-  min-height: min(440px, 72vh);
-  border-radius: 22px;
-  overflow: hidden;
-  background: linear-gradient(165deg, #fafbfc 0%, #f3f4f6 100%);
+  background: transparent;
 }
 
 .hero--fullscreen .preview-panel {
-  position: absolute;
-  inset: 0;
+  position: relative;
   z-index: 1;
   display: flex;
   flex-direction: column;
   pointer-events: none;
+  min-height: min(440px, 72vh);
 }
 
 .hero--fullscreen .preview-body {
@@ -312,7 +419,6 @@ body:has(.marketing-header) {
 
 .preview-panel {
   overflow: hidden;
-  height: 100%;
 }
 
 .preview-panel::before {
@@ -430,11 +536,32 @@ body:has(.marketing-header) {
   border-top: 1px solid var(--border);
 }
 
-.page-section h2 {
+.page-section h2,
+.content-page h2 {
   font-size: var(--text-section);
   font-weight: 600;
   color: var(--text);
   margin-bottom: var(--space-2);
+}
+
+.section-subtitle {
+  font-size: var(--text-component);
+  font-weight: 600;
+  color: var(--text);
+  margin: var(--space-6) 0 var(--space-3);
+}
+
+.catalog-preview-list,
+.steps-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.catalog-preview-list li,
+.steps-list li {
+  margin-bottom: var(--space-3);
 }
 
 .section-lead {
