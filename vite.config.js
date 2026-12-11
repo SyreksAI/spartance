@@ -1,5 +1,14 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+const pages = ["./", "./app/"].flatMap((directory) => {
+  const directoryUrl = new URL(directory, import.meta.url);
+  return readdirSync(directoryUrl)
+    .filter((name) => name.endsWith(".html"))
+    .map((name) => fileURLToPath(new URL(name, directoryUrl)));
+});
 
 export default defineConfig({
   plugins: [react()],
@@ -9,7 +18,7 @@ export default defineConfig({
     outDir: "dist",
     emptyOutDir: true,
     rollupOptions: {
-      input: "index.html",
+      input: pages,
     },
   },
   server: {
