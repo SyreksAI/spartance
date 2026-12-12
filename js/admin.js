@@ -1,4 +1,5 @@
 const tokenKey = "sparta_admin_token";
+const apiBase = `${(import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "")}/api`;
 const loginView = document.querySelector("#login-view");
 const dashboard = document.querySelector("#dashboard");
 const logout = document.querySelector("#logout");
@@ -19,7 +20,7 @@ function showDashboard() {
 }
 
 async function loadStats() {
-  const response = await fetch("/api/admin/stats", { headers: { Authorization: `Bearer ${sessionStorage.getItem(tokenKey)}` } });
+  const response = await fetch(`${apiBase}/admin/stats`, { headers: { Authorization: `Bearer ${sessionStorage.getItem(tokenKey)}` } });
   if (response.status === 401) { showLogin(); throw new Error("Сессия истекла. Войдите снова."); }
   if (!response.ok) throw new Error("Не удалось загрузить статистику");
   const data = await response.json();
@@ -62,7 +63,7 @@ document.querySelector("#login-form").addEventListener("submit", async (event) =
   const button = event.currentTarget.querySelector("button");
   button.disabled = true;
   try {
-    const response = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: document.querySelector("#admin-password").value }) });
+    const response = await fetch(`${apiBase}/admin/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: document.querySelector("#admin-password").value }) });
     const body = await response.json();
     if (!response.ok) throw new Error(body.detail || "Ошибка входа");
     sessionStorage.setItem(tokenKey, body.access_token);

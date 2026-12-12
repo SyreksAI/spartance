@@ -133,7 +133,8 @@ export async function changePasswordWithApi({ currentPassword, newPassword }) {
   if (!token) {
     throw new Error("Войдите через login-api.html, чтобы сменить пароль на сервере.");
   }
-  const response = await fetch("/api/auth/change-password", {
+  const apiBase = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+  const response = await fetch(`${apiBase}/api/auth/change-password`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),

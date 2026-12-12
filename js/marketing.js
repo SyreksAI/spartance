@@ -64,7 +64,7 @@
     };
 
     if (token) {
-      fetch("/api/auth/me", { headers: { Authorization: `Bearer ${token}` } })
+      fetch(`${(import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "")}/api/auth/me`, { headers: { Authorization: `Bearer ${token}` } })
         .then((response) => { if (!response.ok) throw new Error("expired"); return response.json(); })
         .then(showAccount)
         .catch(() => {

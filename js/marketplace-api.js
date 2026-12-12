@@ -35,8 +35,10 @@ document.addEventListener('click', async (event) => {
   submit.disabled = true;
   submit.textContent = 'Отправляем...';
   try {
-    const response = await fetch('/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, description, category: category === 'Продажи и CRM' ? 'sales' : category === 'Поддержка' ? 'support' : category === 'Операции' ? 'ops' : 'docs', format: 'ready', price: 100000, timeline: 'пилот 14 дней', seller_name: 'Новый исполнитель' }) });
+    const response = await fetch(`${apiBase}/projects`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, description, category: category === 'Продажи и CRM' ? 'sales' : category === 'Поддержка' ? 'support' : category === 'Операции' ? 'ops' : 'docs', format: 'ready', price: 100000, timeline: 'пилот 14 дней', seller_name: 'Новый исполнитель' }) });
     if (!response.ok) throw new Error('API error');
     submit.textContent = 'Проект отправлен';
   } catch { submit.disabled = false; submit.textContent = 'Ошибка — повторить'; }
 });
+const apiBase = `${(import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "")}/api`;
+

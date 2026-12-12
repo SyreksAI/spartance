@@ -1,6 +1,6 @@
 import { TOKEN_KEY, writePlatformAuth } from "./platform-auth.js";
 
-const apiBase = "/api";
+const apiBase = `${(import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "")}/api`;
 
 const switches = [...document.querySelectorAll("[data-auth-mode]")];
 const panels = [...document.querySelectorAll("[data-auth-form]")];
