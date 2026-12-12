@@ -2177,6 +2177,13 @@ body:has(.marketing-header) {
   margin-bottom: var(--space-5);
 }
 
+.auth-form-error {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  color: #b91c1c;
+}
+
 .auth-mode-switch {
   margin: var(--space-5) 0 0;
   padding-top: var(--space-4);

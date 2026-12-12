@@ -1,3 +1,5 @@
+import { TOKEN_KEY, writePlatformAuth } from "./platform-auth.js";
+
 const apiBase = "/api";
 
 const switches = [...document.querySelectorAll("[data-auth-mode]")];
@@ -35,9 +37,16 @@ async function submitAuth(form) {
       const detail = Array.isArray(body.detail) ? body.detail[0]?.msg : body.detail;
       throw new Error(detail || "Не удалось выполнить запрос");
     }
-    localStorage.setItem("sparta_access_token", body.access_token);
+    localStorage.setItem(TOKEN_KEY, body.access_token);
     const meResponse = await fetch(`${apiBase}/auth/me`, { headers: { Authorization: `Bearer ${body.access_token}` } });
     const me = await meResponse.json();
+    writePlatformAuth({
+      role: me.role,
+      email: me.email,
+      displayName: me.full_name,
+      mode,
+      userId: me.id,
+    });
     window.location.href = me.role === "executor" ? "app/executors.html" : "app/overview.html";
   } catch (error) {
     setMessage(form, error instanceof Error ? error.message : "Ошибка подключения к серверу", true);

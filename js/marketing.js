@@ -8,6 +8,7 @@
     window.addEventListener("scroll", onScroll, { passive: true });
 
     const token = localStorage.getItem("sparta_access_token");
+    const authKey = "marshrut_auth";
     const existingActions = header.querySelector(".marketing-actions");
     const existingButton = header.querySelector(".marketing-header-inner > .btn");
     const actions = existingActions || document.createElement("div");
@@ -52,10 +53,12 @@
       document.addEventListener("click", (event) => { if (!menu.contains(event.target)) close(); });
       menu.querySelector('[data-account-action="logout"]').addEventListener("click", () => {
         localStorage.removeItem("sparta_access_token");
+        localStorage.removeItem(authKey);
         window.location.reload();
       });
       menu.querySelector('[data-account-action="switch"]').addEventListener("click", () => {
         localStorage.removeItem("sparta_access_token");
+        localStorage.removeItem(authKey);
         window.location.href = "login.html";
       });
     };
@@ -64,7 +67,11 @@
       fetch("/api/auth/me", { headers: { Authorization: `Bearer ${token}` } })
         .then((response) => { if (!response.ok) throw new Error("expired"); return response.json(); })
         .then(showAccount)
-        .catch(() => { localStorage.removeItem("sparta_access_token"); showGuest(); });
+        .catch(() => {
+          localStorage.removeItem("sparta_access_token");
+          localStorage.removeItem(authKey);
+          showGuest();
+        });
     } else {
       showGuest();
     }

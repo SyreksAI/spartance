@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { analyzeProblem } from "../lib/analyzeProblem.js";
 import { attachDiagnosisInsights } from "../lib/diagnosisInsights.js";
+import { ensureSessionSynced } from "../lib/platformAuth.js";
 import { diagnoseViaApi } from "../lib/diagnoseApi.js";
 import HeroMatchResults from "./HeroMatchResults.jsx";
 import HeroFollowUpSheet from "./HeroFollowUpSheet.jsx";
@@ -87,6 +88,10 @@ export default function HeroShell({ compact = false }) {
   const [matchResults, setMatchResults] = useState(null);
   const [refineChatOpen, setRefineChatOpen] = useState(false);
   const [followUpOpen, setFollowUpOpen] = useState(false);
+
+  useEffect(() => {
+    ensureSessionSynced().catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!matchResults || matchLoading) return;

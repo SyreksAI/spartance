@@ -1,6 +1,10 @@
 import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
-import { saveCustomerAuth } from "../lib/platformAuth.js";
+import {
+  authenticateAccount,
+  clearPlatformSession,
+  isCustomerAuthenticated,
+} from "../lib/platformAuth.js";
 
 export default function HeroAuthGateModal({ open, targetLabel, onClose, onAuthenticated }) {
   const titleId = useId();
@@ -8,6 +12,7 @@ export default function HeroAuthGateModal({ open, targetLabel, onClose, onAuthen
   const [email, setEmail] = useState("");
   const [company, setCompany] = useState("");
   const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -17,6 +22,7 @@ export default function HeroAuthGateModal({ open, targetLabel, onClose, onAuthen
     setCompany("");
     setPassword("");
     setError("");
+    setBusy(false);
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
@@ -26,25 +32,30 @@ export default function HeroAuthGateModal({ open, targetLabel, onClose, onAuthen
 
   if (!open) return null;
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
-    const trimmedEmail = email.trim();
-    if (!trimmedEmail) {
-      setError("Укажите рабочий email.");
-      return;
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await authenticateAccount({
+        mode,
+        role: "customer",
+        email,
+        password,
+        organization: company,
+        displayName: company.trim(),
+      });
+      if (!isCustomerAuthenticated()) {
+        clearPlatformSession();
+        throw new Error("Заявки принимают заказчики. Используйте email заказчика или зарегистрируйте компанию.");
+      }
+      onAuthenticated?.();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось войти");
+    } finally {
+      setBusy(false);
     }
-    if (mode === "register" && !company.trim()) {
-      setError("Укажите название компании.");
-      return;
-    }
-    const displayName =
-      mode === "register" ? company.trim() : company.trim() || "ООО «Демо Ритейл»";
-    saveCustomerAuth({
-      email: trimmedEmail,
-      displayName,
-      mode,
-    });
-    onAuthenticated?.();
   }
 
   const shell = (
@@ -69,11 +80,25 @@ export default function HeroAuthGateModal({ open, targetLabel, onClose, onAuthen
           <p className="hero-auth-overlay__lead">
             {targetLabel ? (
               <>
-                Чтобы отправить заявку на <strong>{targetLabel}</strong>, зарегистрируйтесь или войдите — заявки
-                принимаются от заказчиков платформы.
+                Чтобы отправить заявку на <strong>{targetLabel}</strong>, зарегистрируйтесь или войдите — тот же
+                аккаунт, что для{" "}
+                <a href="login.html?role=customer" className="hero-auth-overlay__inline-link">
+                  входа на платформу
+                </a>{" "}
+                и{" "}
+                <a href="login-api.html" className="hero-auth-overlay__inline-link">
+                  login-api
+                </a>
+                .
               </>
             ) : (
-              <>Зарегистрируйтесь или войдите как заказчик, чтобы отправить заявку по подбору.</>
+              <>
+                Зарегистрируйтесь или войдите как заказчик — единая учётная запись с{" "}
+                <a href="login.html?role=customer" className="hero-auth-overlay__inline-link">
+                  login.html
+                </a>
+                .
+              </>
             )}
           </p>
 
@@ -87,6 +112,7 @@ export default function HeroAuthGateModal({ open, targetLabel, onClose, onAuthen
                 type="email"
                 autoComplete="username"
                 required
+                disabled={busy}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -97,11 +123,12 @@ export default function HeroAuthGateModal({ open, targetLabel, onClose, onAuthen
                 <input
                   className="input"
                   id="hero-auth-org"
-                  name="org"
+                  name="organization"
                   type="text"
                   autoComplete="organization"
                   placeholder="ООО «Ваша компания»"
                   required
+                  disabled={busy}
                   value={company}
                   onChange={(e) => setCompany(e.target.value)}
                 />
@@ -115,7 +142,9 @@ export default function HeroAuthGateModal({ open, targetLabel, onClose, onAuthen
                 name="password"
                 type="password"
                 autoComplete={mode === "register" ? "new-password" : "current-password"}
+                minLength={mode === "register" ? 8 : undefined}
                 required
+                disabled={busy}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
@@ -125,14 +154,19 @@ export default function HeroAuthGateModal({ open, targetLabel, onClose, onAuthen
                 {error}
               </p>
             ) : null}
-            <button className="btn auth-submit" type="submit">
-              {mode === "register" ? "Зарегистрироваться и продолжить" : "Войти и продолжить"}
+            <button className="btn auth-submit" type="submit" disabled={busy}>
+              {busy
+                ? "Подключаем…"
+                : mode === "register"
+                  ? "Зарегистрироваться и продолжить"
+                  : "Войти и продолжить"}
             </button>
             <p className="auth-mode-switch">
               <span>{mode === "register" ? "Уже есть аккаунт?" : "У вас ещё нет аккаунта?"}</span>{" "}
               <button
                 type="button"
                 className="auth-mode-switch-link"
+                disabled={busy}
                 onClick={() => {
                   setMode(mode === "register" ? "login" : "register");
                   setError("");
@@ -141,7 +175,9 @@ export default function HeroAuthGateModal({ open, targetLabel, onClose, onAuthen
                 {mode === "register" ? "Войти" : "Зарегистрироваться"}
               </button>
             </p>
-            <p className="hero-auth-overlay__hint text-muted">В демо пароль не проверяется на сервере.</p>
+            <p className="hero-auth-overlay__hint text-muted">
+              Аккаунт общий с кабинетом заказчика. Пароль при регистрации — не короче 8 символов.
+            </p>
           </form>
         </div>
       </section>

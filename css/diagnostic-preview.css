@@ -948,6 +948,17 @@
   text-align: center;
 }
 
+.hero-auth-overlay__inline-link {
+  color: var(--accent, #2563eb);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.hero-auth-overlay__inline-link:hover {
+  color: var(--accent-hover, #1d4ed8);
+}
+
 .hero-application-modal__dialog {
   padding: var(--space-4);
   background: #fff;

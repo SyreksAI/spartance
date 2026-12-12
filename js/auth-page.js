@@ -1,4 +1,4 @@
-const KEY = "marshrut_auth";
+import { authenticateAccount, ROLES as PLATFORM_ROLES } from "./platform-auth.js";
 
 const ROLES = {
   customer: {
@@ -6,40 +6,16 @@ const ROLES = {
     label: "Заказчик",
     short: "Заказчик",
     hint: "Компания внедряет ИИ: диагностика, каталог, пилоты и KPI",
-    destination: "/app/overview.html",
+    destination: PLATFORM_ROLES.customer.destination,
   },
   executor: {
     id: "executor",
     label: "Исполнитель",
     short: "Исполнитель",
     hint: "Интегратор или команда: профиль, решения, заявки и кейсы",
-    destination: "/executor/",
+    destination: PLATFORM_ROLES.executor.destination,
   },
 };
-
-function getAuth() {
-  try {
-    const data = JSON.parse(localStorage.getItem(KEY));
-    if (data?.role && ROLES[data.role]) return data;
-  } catch {
-    /* ignore */
-  }
-  return null;
-}
-
-function setAuth(payload) {
-  const entry = {
-    role: payload.role,
-    email: String(payload.email || "").trim(),
-    displayName: String(payload.displayName || "").trim(),
-    mode: payload.mode === "register" ? "register" : "login",
-    at: Date.now(),
-  };
-  localStorage.setItem(KEY, JSON.stringify(entry));
-  return entry;
-}
-
-window.MarshrutAuth = { KEY, ROLES, get: getAuth, set: setAuth };
 
 const roleInputs = () => document.querySelectorAll('input[name="auth-role"]');
 const form = document.getElementById("auth-form");
@@ -128,25 +104,47 @@ modeSwitchAction?.addEventListener("click", () => {
   setMode(modeSwitchAction.dataset.authModeToggle);
 });
 
-form?.addEventListener("submit", (event) => {
+let formError = document.getElementById("auth-form-error");
+if (!formError && form) {
+  formError = document.createElement("p");
+  formError.id = "auth-form-error";
+  formError.className = "auth-form-error";
+  formError.setAttribute("role", "alert");
+  submitBtn?.insertAdjacentElement("beforebegin", formError);
+}
+
+form?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const role = selectedRole();
   const email = document.getElementById("auth-email").value.trim();
+  const password = document.getElementById("auth-pass").value;
+  const organization = orgInput?.value?.trim() ?? "";
   const displayName =
     mode === "register"
-      ? orgInput.value.trim()
+      ? organization
       : role === "customer"
         ? "ООО «Демо Ритейл»"
         : "Команда интегратора";
 
-  setAuth({
-    role,
-    email,
-    displayName: displayName || (role === "customer" ? "Компания заказчика" : "Исполнитель"),
-    mode,
-  });
-
-  window.location.href = destination(role);
+  if (formError) formError.textContent = "";
+  submitBtn.disabled = true;
+  try {
+    await authenticateAccount({
+      mode,
+      role,
+      email,
+      password,
+      organization,
+      displayName,
+    });
+    window.location.href = destination(role);
+  } catch (err) {
+    if (formError) {
+      formError.textContent = err instanceof Error ? err.message : "Не удалось войти";
+    }
+  } finally {
+    submitBtn.disabled = false;
+  }
 });
 
 const params = new URLSearchParams(window.location.search);
