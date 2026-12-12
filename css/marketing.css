@@ -150,7 +150,70 @@ body:has(.marketing-header) {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  position: relative;
 }
+
+.account-menu { position: relative; }
+.account-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  max-width: min(260px, 42vw);
+  padding: 5px 13px 5px 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-caption);
+  font-weight: 600;
+  cursor: pointer;
+}
+.account-avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+  font-size: 11px;
+}
+.account-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-chevron { color: var(--text-muted); font-size: 16px; line-height: 1; }
+.account-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 80;
+  min-width: 230px;
+  padding: 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 14px 36px rgba(16, 24, 40, 0.14);
+}
+.account-dropdown-user { padding: 9px 10px 11px; border-bottom: 1px solid var(--border); }
+.account-dropdown-user strong, .account-dropdown-user span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-dropdown-user span { margin-top: 3px; color: var(--text-muted); font-size: 12px; }
+.account-dropdown a, .account-dropdown button {
+  display: block;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-caption);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.account-dropdown a:hover, .account-dropdown button:hover { background: var(--accent-soft); color: var(--accent-hover); }
+.account-dropdown [data-account-action="logout"] { color: var(--error); }
 
 .marketing-header-inner > .btn-primary,
 .marketing-actions .btn-primary {
@@ -353,6 +416,40 @@ body:has(.marketing-header) {
   line-height: 1.6;
 }
 
+.auth-page {
+  max-width: 440px;
+  padding-top: 80px;
+  padding-bottom: 40px;
+}
+
+.auth-brand { margin-bottom: 32px; }
+.auth-title { font-size: var(--text-page); font-weight: 600; color: var(--text); margin-bottom: 8px; }
+.auth-lead { margin-bottom: 24px; }
+.auth-switcher {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.auth-switch {
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-caption);
+  cursor: pointer;
+}
+.auth-switch.is-active { background: var(--accent-soft); color: var(--accent-hover); font-weight: 600; }
+.auth-panel .btn { width: 100%; }
+.auth-message { min-height: 1.25em; margin: 0; font-size: var(--text-caption); color: var(--text-secondary); }
+.auth-message.is-error { color: var(--error); }
+
 @media (max-width: 960px) {
   .marketing-nav {
     display: none;
@@ -368,4 +465,12 @@ body:has(.marketing-header) {
   }
 
 
+}
+
+@media (max-width: 480px) {
+  .auth-page { padding-top: 32px; padding-inline: var(--space-4); }
+  .auth-title { font-size: var(--text-section); }
+  .account-label { display: none; }
+  .account-trigger { padding-right: 7px; }
+  .account-dropdown { right: -4px; }
 }

@@ -16,6 +16,20 @@ npm run dev
 После `npm run dev` откройте в браузере **http://localhost:5173/**  
 Не открывайте `index.html` двойным щелчком (`file://`) — hero на React не загрузится.
 
+## Backend
+
+Backend находится в `backend/` и запускается вместе с PostgreSQL, Redis и Nginx через Docker Compose.
+
+```bash
+copy .env.example .env
+npm run build
+docker compose up --build
+```
+
+После запуска приложение доступно через **http://localhost:8080/**, API — через **http://localhost:8080/api/**, документация API — **http://localhost:8080/api/docs**.
+
+Основные API-группы включают `/api/auth`, `/api/tasks`, `/api/diagnostics` и `/api/pilots`. Авторизация использует Bearer JWT, данные задач и проектов разделяются по организации пользователя.
+
 1. **http://localhost:5173/** — главная (лендинг).
 2. **`login.html`** → демо-кабинет заказчика **`app/overview.html`**.
 3. Ключевые экраны приложения:

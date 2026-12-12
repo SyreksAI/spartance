@@ -26,5 +26,8 @@ export default defineConfig({
     strictPort: false,
     open: "/",
     host: true,
+    proxy: {
+      "/api": "http://127.0.0.1:8080",
+    },
   },
 });

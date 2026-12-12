@@ -1,4 +1,27 @@
 (() => {
+  const token = localStorage.getItem("sparta_access_token");
+
+  if (!token) {
+    window.location.replace(`../login.html?reason=auth&next=${encodeURIComponent(window.location.pathname.split("/").pop())}`);
+    return;
+  }
+
+  fetch("/api/auth/me", { headers: { Authorization: `Bearer ${token}` } })
+    .then((response) => { if (!response.ok) throw new Error("Сессия истекла"); return response.json(); })
+    .then((user) => {
+      document.querySelectorAll("[data-profile-name]").forEach((profile) => {
+        const name = user.full_name || user.email;
+        profile.textContent = name;
+        profile.setAttribute("aria-label", `Настройки профиля ${name}`);
+      });
+      initializeWorkspace();
+    })
+    .catch(() => {
+      localStorage.removeItem("sparta_access_token");
+      window.location.replace("../login.html?reason=expired");
+    });
+
+  function initializeWorkspace() {
   const sidebar = document.querySelector(".sidebar");
   const toggle = document.querySelector("[data-sidebar-toggle]");
 
@@ -178,4 +201,5 @@
   });
 
   window.addEventListener("scroll", closeTaskMenus, { passive: true });
+  }
 })();
