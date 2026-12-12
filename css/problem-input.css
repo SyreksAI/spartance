@@ -1,0 +1,142 @@
+.hero-intake .visually-hidden,
+.preview-panel .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.hero-intake {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+  max-width: min(920px, 100%);
+  margin: 0 auto;
+  padding: 6px 6px 6px clamp(20px, 3vw, 28px);
+  background: rgba(255, 255, 255, 0.65);
+  -webkit-backdrop-filter: blur(20px) saturate(1.7);
+  backdrop-filter: blur(20px) saturate(1.7);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 1px rgba(16, 24, 40, 0.03),
+    0 4px 16px rgba(16, 24, 40, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition:
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+}
+
+.hero-intake:focus-within {
+  border-color: var(--border-strong);
+  box-shadow:
+    0 2px 4px rgba(16, 24, 40, 0.06),
+    0 8px 28px rgba(16, 24, 40, 0.12);
+}
+
+.hero-intake-input {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  padding: 0 var(--space-3) 0 0;
+  font-family: inherit;
+  font-size: clamp(0.9375rem, 2vw, 1.0625rem);
+  color: var(--text);
+  background: transparent;
+  border: none;
+}
+
+.hero-intake-input::placeholder {
+  color: var(--text-muted);
+}
+
+.hero-intake-input:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.hero-intake-input.input-error {
+  color: var(--error);
+}
+
+.hero-intake-btn {
+  flex-shrink: 0;
+  height: 44px;
+  min-width: 0;
+  padding: 0 clamp(16px, 3vw, 22px);
+  border-radius: 999px;
+  font-weight: 500;
+}
+
+.hero-intake.is-loading .hero-intake-btn {
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.hero-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.hero-quick-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 8px 14px;
+  font-family: inherit;
+  font-size: var(--text-caption);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--text-secondary);
+  text-align: left;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  transition:
+    border-color var(--transition),
+    background var(--transition),
+    color var(--transition);
+}
+
+.hero-quick-chip:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--border-strong);
+  background: var(--surface);
+}
+
+.hero-quick-chip.is-active {
+  color: var(--text);
+  font-weight: 600;
+  border-color: rgba(37, 99, 235, 0.22);
+  background: rgba(239, 244, 255, 0.75);
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.06);
+}
+
+.hero-quick-chip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 960px) {
+  .hero-intake {
+    padding-left: 18px;
+  }
+
+  .hero-intake-input {
+    height: 48px;
+    font-size: 0.9375rem;
+  }
+
+  .hero-intake-btn {
+    height: 40px;
+    padding: 0 14px;
+    font-size: var(--text-caption);
+  }
+}

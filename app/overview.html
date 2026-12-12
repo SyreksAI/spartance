@@ -3,17 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Обзор — Маршрут ИИ</title>
+    <title>Кабинет заказчика — Маршрут ИИ</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="../css/workspace.css" />
   </head>
   <body>
-    <div class="app-shell">
-      <aside class="sidebar">
+    <div class="app-shell customer-dashboard">
+      <aside class="sidebar" id="workspace-nav">
         <a class="sidebar-brand" href="../index.html"><img class="brand-logo" src="../assets/impleo-logo.jpg" alt="impleo" width="148" height="38" decoding="async" /></a>
         <nav class="sidebar-nav" aria-label="Приложение">
           <p class="nav-group-label">Рабочая область</p>
-          <a class="nav-link" href="overview.html" aria-current="page">Обзор</a>
+          <a class="nav-link" href="overview.html" aria-current="page">Кабинет заказчика</a>
           <a class="nav-link" href="diagnost.html">AI-диагностика</a>
           <a class="nav-link" href="tasks.html">Мои задачи</a>
           <a class="nav-link" href="catalog.html">Каталог решений</a>
@@ -21,44 +21,32 @@
           <a class="nav-link" href="pilots.html">Пилотные проекты</a>
           <p class="nav-group-label">Аналитика</p>
           <a class="nav-link" href="analytics.html">KPI и отчёты</a>
-          <a class="nav-link" href="learning.html">Обучение</a>
           <a class="nav-link" href="settings.html">Настройки</a>
         </nav>
         <div class="sidebar-footer">
           <span class="demo-label">Демо-режим</span>
         </div>
       </aside>
+      <div class="sidebar-backdrop" data-sidebar-backdrop aria-hidden="true"></div>
 
       <div class="app-main">
         <header class="app-header">
           <div class="header-start">
-            <button type="button" class="icon-btn mobile-nav-toggle" data-sidebar-toggle aria-label="Меню">
-              <svg class="i-20" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            <button type="button" class="icon-btn mobile-nav-toggle" data-sidebar-toggle aria-label="Меню" aria-controls="workspace-nav" aria-expanded="false">
+              <svg class="i-20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
             </button>
-            <nav aria-label="Навигация">
-              <ol class="breadcrumb">
-                <li><a href="overview.html">Кабинет</a></li>
-                <li aria-current="page">Обзор</li>
-              </ol>
-            </nav>
+            <h1>Кабинет заказчика</h1>
           </div>
           <div class="header-end">
-            <input class="input search-global" type="search" placeholder="Поиск по задачам и пилотам" aria-label="Поиск" />
-            <select class="select workspace-select" aria-label="Рабочее пространство">
-              <option>ООО «Демо Ритейл»</option>
-            </select>
-            <button type="button" class="icon-btn" aria-label="Уведомления">
-              <svg class="i-20" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-            </button>
-            <button type="button" class="btn btn-ghost btn-sm">А. Петров</button>
+            <span class="customer-company">ООО «Демо Ритейл»</span>
+            <a class="btn btn-ghost btn-sm" href="settings.html" aria-label="Настройки профиля А. Петрова">А. Петров</a>
           </div>
         </header>
 
         <main class="app-content">
           <header class="page-heading">
             <div>
-              <h1>Обзор</h1>
-              <p>Сводка активных диагностик, пилотов и показателей. <span class="demo-label">Демо-данные</span></p>
+              <p>Задачи, пилоты и результаты внедрения ИИ вашей компании. <span class="demo-label">Демо-данные</span></p>
             </div>
             <a class="btn btn-primary" href="diagnost.html">Новая диагностика</a>
           </header>
@@ -82,53 +70,63 @@
             </div>
           </div>
 
-          <section class="card">
-            <div class="card-pad">
-              <h2 style="font-size: var(--text-component); font-weight: 600; color: var(--text); margin-bottom: var(--space-4)">
-                Требуют внимания
-              </h2>
-              <div class="table-wrap">
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th>Объект</th>
-                      <th>Тип</th>
-                      <th>Статус</th>
-                      <th>Срок</th>
-                      <th></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>ИИ L1 + RAG · поддержка</td>
-                      <td>Диагностика</td>
-                      <td><span class="status status-warning">Согласование ТЗ</span></td>
-                      <td>до 12.12</td>
-                      <td><a href="diagnost.html">Открыть</a></td>
-                    </tr>
-                    <tr>
-                      <td>Пилот #P-1042</td>
-                      <td>Пилот</td>
-                      <td><span class="status status-info">Эскроу активен</span></td>
-                      <td>день 8/14</td>
-                      <td><a href="pilots.html">Управление</a></td>
-                    </tr>
-                    <tr>
-                      <td>Подбор исполнителя</td>
-                      <td>Задача</td>
-                      <td><span class="status">Ожидает решения</span></td>
-                      <td>—</td>
-                      <td><a href="catalog.html">Каталог</a></td>
-                    </tr>
-                  </tbody>
-                </table>
+          <div class="customer-sections">
+            <section class="card card-pad" aria-labelledby="customer-actions">
+              <div class="customer-section-head">
+                <h2 id="customer-actions">Требуют вашего внимания</h2>
+                <a href="tasks.html">Все задачи</a>
               </div>
-            </div>
-          </section>
+              <ul class="customer-actions">
+                <li>
+                  <div>
+                    <h3><a href="diagnost.html">Согласовать техническое задание</a></h3>
+                    <p>Диагностика D-2841 · ИИ для поддержки</p>
+                  </div>
+                  <span class="status status-warning">до 12.12</span>
+                </li>
+                <li>
+                  <div>
+                    <h3><a href="pilots.html">Проверить результаты пилота</a></h3>
+                    <p>Пилот P-1042 · Приёмка KPI</p>
+                  </div>
+                  <span class="status">до 14.12</span>
+                </li>
+                <li>
+                  <div>
+                    <h3><a href="executors.html">Выбрать исполнителя</a></h3>
+                    <p>Список исполнителей для пилота</p>
+                  </div>
+                  <span class="status">до 15.12</span>
+                </li>
+              </ul>
+            </section>
+
+            <section class="card card-pad stack-4" aria-labelledby="customer-pilot">
+              <div class="customer-section-head">
+                <h2 id="customer-pilot">Пилот P-1042</h2>
+                <span class="status status-info">В работе</span>
+              </div>
+              <div>
+                <h3>ИИ L1 + RAG для поддержки</h3>
+                <p>Студия «Север» · день 8 из 14</p>
+              </div>
+              <div>
+                <div class="customer-progress-label"><span>Прогресс</span><strong>57%</strong></div>
+                <div class="progress" role="progressbar" aria-label="Прогресс пилота" aria-valuenow="57">
+                  <div class="progress-bar" style="width: 57%"></div>
+                </div>
+              </div>
+              <dl class="customer-pilot-stats">
+                <div><dt>В эскроу</dt><dd>₽ 480 000</dd></div>
+                <div><dt>Факт / цель KPI</dt><dd>51% / ≥ 55%</dd></div>
+              </dl>
+              <a class="btn btn-secondary btn-sm" href="pilots.html">Открыть пилот</a>
+            </section>
+          </div>
         </main>
       </div>
     </div>
 
-    <script src="../js/ui.js"></script>
+    <script type="module" src="../js/ui.js"></script>
   </body>
 </html>

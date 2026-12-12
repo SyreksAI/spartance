@@ -23,13 +23,14 @@ const QUICK_TESTS = [
   "Не успеваем пополнять склад",
 ];
 
-export default function HeroShell() {
+export default function HeroShell({ compact = false }) {
   const [problem, setProblem] = useState("");
   const [inputError, setInputError] = useState(false);
   const [preview, setPreview] = useState(initialPreview);
   const [activeQuick, setActiveQuick] = useState(null);
 
   function runProcess(value) {
+    if (preview.loading) return;
     const trimmed = value.trim();
     if (!trimmed) {
       setInputError(true);
@@ -91,6 +92,8 @@ export default function HeroShell() {
         name="problem"
         placeholder="Опишите вашу проблему..."
         maxLength={500}
+        required
+        aria-invalid={inputError || undefined}
         value={problem}
           onChange={(e) => {
             setProblem(e.target.value);
@@ -98,39 +101,46 @@ export default function HeroShell() {
             setActiveQuick(null);
           }}
       />
-      <button type="submit" className="btn btn-primary hero-intake-btn" id="heroProcessBtn">
+      <button type="submit" className="btn btn-primary hero-intake-btn" id="heroProcessBtn" disabled={preview.loading}>
         Обработать
       </button>
     </form>
   );
 
+  const intake = (
+    <div className={compact ? undefined : "hero-intake-block"}>
+      {intakeForm}
+      <div className="hero-quick" role="group" aria-label="Примеры задач">
+        {QUICK_TESTS.map((label) => (
+          <button
+            key={label}
+            type="button"
+            className={`hero-quick-chip${activeQuick === label ? " is-active" : ""}`}
+            aria-pressed={activeQuick === label}
+            disabled={preview.loading}
+            onClick={() => handleQuickTest(label)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
   return (
     <>
       <div className="hero-grid">
-        <div>
-          <p className="eyebrow">Enterprise · внедрение ИИ с измеримым результатом</p>
-          <h1>От бизнес-задачи до результата внедрения ИИ</h1>
-          <p className="hero-lead">
-            Определите потенциал автоматизации, найдите подходящее решение и запустите пилот с измеримыми
-            показателями эффективности.
-          </p>
-          <div className="hero-intake-block">
-            {intakeForm}
-            <div className="hero-quick" role="group" aria-label="Быстрый тест сценариев">
-              {QUICK_TESTS.map((label) => (
-                <button
-                  key={label}
-                  type="button"
-                  className={`hero-quick-chip${activeQuick === label ? " is-active" : ""}`}
-                  disabled={preview.loading}
-                  onClick={() => handleQuickTest(label)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+        {compact ? intake : (
+          <div>
+            <p className="eyebrow">Enterprise · внедрение ИИ с измеримым результатом</p>
+            <h1>От бизнес-задачи до результата внедрения ИИ</h1>
+            <p className="hero-lead">
+              Определите потенциал автоматизации, найдите подходящее решение и запустите пилот с измеримыми
+              показателями эффективности.
+            </p>
+            {intake}
           </div>
-        </div>
+        )}
 
         <div className="preview-panel-wrap">
           <figure
