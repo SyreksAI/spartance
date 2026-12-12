@@ -31,8 +31,16 @@ export default defineConfig({
     open: "/",
     host: true,
     proxy: {
-      "/api": {
+      "/api/diagnose": {
         target: "http://127.0.0.1:8787",
+        changeOrigin: true,
+      },
+      "/api/health": {
+        target: "http://127.0.0.1:8787",
+        changeOrigin: true,
+      },
+      "/api": {
+        target: "http://127.0.0.1:8000",
         changeOrigin: true,
       },
     },

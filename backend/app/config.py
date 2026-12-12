@@ -1,0 +1,24 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    app_name: str = "Sparta API"
+    environment: str = "development"
+    database_url: str = "postgresql+asyncpg://sparta:sparta@postgres:5432/sparta"
+    redis_url: str = "redis://redis:6379/0"
+    jwt_secret: str = "change-me-in-production"
+    jwt_expire_minutes: int = 60 * 24
+    cors_origins: str = "http://localhost:5173,http://localhost:8080"
+
+    model_config = SettingsConfigDict(env_file=".env", env_prefix="SPARTA_", extra="ignore")
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

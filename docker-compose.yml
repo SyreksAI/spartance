@@ -16,7 +16,42 @@ services:
       retries: 5
       start_period: 5s
 
-  api:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: sparta
+      POSTGRES_USER: sparta
+      POSTGRES_PASSWORD: sparta
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sparta -d sparta"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+      - .env
+    environment:
+      SPARTA_REDIS_URL: redis://redis:6379/0
+      SPARTA_DATABASE_URL: postgresql+asyncpg://sparta:sparta@postgres:5432/sparta
+    expose:
+      - "8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  gigachat-api:
     build:
       context: .
       dockerfile: docker/Dockerfile.api
@@ -40,9 +75,12 @@ services:
     ports:
       - "${WEB_PORT:-8090}:80"
     depends_on:
-      api:
+      gigachat-api:
+        condition: service_started
+      backend:
         condition: service_started
     restart: unless-stopped
 
 volumes:
   redis-data:
+  postgres-data:

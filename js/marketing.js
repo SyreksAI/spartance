@@ -6,6 +6,68 @@
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
+
+    const token = localStorage.getItem("sparta_access_token");
+    const existingActions = header.querySelector(".marketing-actions");
+    const existingButton = header.querySelector(".marketing-header-inner > .btn");
+    const actions = existingActions || document.createElement("div");
+    if (!existingActions) {
+      actions.className = "marketing-actions";
+      if (existingButton) existingButton.replaceWith(actions);
+      else header.querySelector(".marketing-header-inner")?.append(actions);
+    }
+
+    const showGuest = () => {
+      actions.innerHTML = '<a class="btn btn-primary" href="login.html">Войти</a>';
+    };
+
+    const showAccount = (user) => {
+      const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+      const label = escapeHTML(user.full_name || user.email);
+      const email = escapeHTML(user.email);
+      const initials = label.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+      actions.innerHTML = `
+        <div class="account-menu" data-account-menu>
+          <button class="account-trigger" type="button" aria-expanded="false" aria-haspopup="menu">
+            <span class="account-avatar" aria-hidden="true">${initials || "А"}</span>
+            <span class="account-label">${label}</span>
+            <span class="account-chevron" aria-hidden="true">⌄</span>
+          </button>
+          <div class="account-dropdown" role="menu" hidden>
+            <div class="account-dropdown-user"><strong>${label}</strong><span>${email}</span></div>
+            <a href="${user.role === "executor" ? "app/executors.html" : "app/overview.html"}" role="menuitem">Открыть кабинет</a>
+            <button type="button" role="menuitem" data-account-action="switch">Сменить аккаунт</button>
+            <button type="button" role="menuitem" data-account-action="logout">Выйти из аккаунта</button>
+          </div>
+        </div>`;
+
+      const menu = actions.querySelector("[data-account-menu]");
+      const trigger = menu.querySelector(".account-trigger");
+      const dropdown = menu.querySelector(".account-dropdown");
+      const close = () => { dropdown.hidden = true; trigger.setAttribute("aria-expanded", "false"); };
+      trigger.addEventListener("click", () => {
+        dropdown.hidden = !dropdown.hidden;
+        trigger.setAttribute("aria-expanded", String(!dropdown.hidden));
+      });
+      document.addEventListener("click", (event) => { if (!menu.contains(event.target)) close(); });
+      menu.querySelector('[data-account-action="logout"]').addEventListener("click", () => {
+        localStorage.removeItem("sparta_access_token");
+        window.location.reload();
+      });
+      menu.querySelector('[data-account-action="switch"]').addEventListener("click", () => {
+        localStorage.removeItem("sparta_access_token");
+        window.location.href = "login.html";
+      });
+    };
+
+    if (token) {
+      fetch("/api/auth/me", { headers: { Authorization: `Bearer ${token}` } })
+        .then((response) => { if (!response.ok) throw new Error("expired"); return response.json(); })
+        .then(showAccount)
+        .catch(() => { localStorage.removeItem("sparta_access_token"); showGuest(); });
+    } else {
+      showGuest();
+    }
   }
 
   const nav = document.querySelector("[data-scroll-nav]");

@@ -45,6 +45,19 @@ npm run docker:up
 После `npm run dev` откройте в браузере **http://localhost:5173/**  
 Не открывайте `index.html` двойным щелчком (`file://`) — hero на React не загрузится.
 
+## Backend
+
+В Docker два API за одним nginx (`web` на **8090**):
+
+| Сервис | Стек | Маршруты |
+|--------|------|----------|
+| `gigachat-api` | Node | `GET /api/health`, `POST /api/diagnose` (GigaChat + Redis-кэш) |
+| `backend` | FastAPI + PostgreSQL | `/api/auth`, задачи, пилоты, `/api/docs` |
+
+Также в compose: **redis**, **postgres**. Локально для Vite: diagnose → `:8787`, остальной `/api` → `:8000` (если поднят `backend`).
+
+Альтернативный вход с JWT: `login-api.html` (форма на `js/auth.js`). Основный лендинг-вход — `login.html` (демо-роли в `localStorage`).
+
 1. **http://localhost:5173/** — главная (лендинг).
 2. **`login.html`** — выберите роль **заказчик** или **исполнитель**, затем вход/регистрация (демо без проверки пароля):
    - заказчик → **`app/overview.html`**
