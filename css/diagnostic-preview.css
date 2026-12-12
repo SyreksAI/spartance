@@ -5,6 +5,101 @@
   align-items: center;
 }
 
+.hero-grid--solo {
+  grid-template-columns: minmax(0, 42rem);
+}
+
+.hero--fullscreen .hero-grid.hero-grid--with-planet {
+  width: min(1080px, 100%);
+  margin-inline: auto;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 440px);
+  align-items: center;
+}
+
+.hero-grid--with-planet .hero-welcome {
+  justify-self: stretch;
+  width: 100%;
+  max-width: none;
+  transition:
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.7s ease;
+}
+
+.hero-grid--with-planet.is-revealed .hero-welcome {
+  grid-column: 1;
+  grid-row: 1;
+  z-index: 1;
+  transform: translateX(-115%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hero-grid--with-planet.is-revealed {
+  align-items: start;
+}
+
+.hero-grid--with-planet.is-revealed .hero-planet {
+  grid-column: 1;
+  grid-row: 1;
+  z-index: 2;
+  justify-self: center;
+  width: min(100%, 440px);
+}
+
+.hero-grid--with-planet.is-revealed .checkpoint-page {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  width: 100%;
+  margin: 0;
+  opacity: 0;
+  transform: translateX(28px);
+  animation: checkpoint-arrive 0.7s 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes checkpoint-arrive {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-grid--with-planet .hero-welcome,
+  .hero-grid--with-planet.is-revealed .checkpoint-page {
+    transition: none;
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .hero-grid--with-planet.is-revealed .hero-welcome {
+    display: none;
+  }
+}
+
+.hero-planet.capabilities-section--elara {
+  --constellation-orbit-size: min(100%, 520px);
+  --constellation-hub-size: clamp(62px, 7.5vw, 78px);
+  padding: 0;
+  min-width: 0;
+}
+
+.hero-planet .constellation-map__hub-orb {
+  width: calc(var(--constellation-hub-size) + 16px);
+  height: calc(var(--constellation-hub-size) + 16px);
+}
+
+.hero-planet .constellation-map__hub-core {
+  box-shadow:
+    0 0 0 6px rgba(37, 99, 235, 0.12),
+    0 12px 28px rgba(37, 99, 235, 0.24);
+}
+
+.hero-planet .constellation-map {
+  margin-inline: auto;
+}
+
 #diagnostic-root .hero-grid {
   align-items: start;
 }

@@ -86,7 +86,7 @@ function CapabilityMiniCard({ capabilityId, position, onClose }) {
   );
 }
 
-function ConstellationConnectionsMap() {
+export function ConstellationConnectionsMap() {
   const mapRef = useRef(null);
   const canvasRef = useRef(null);
   const hubRef = useRef(null);
@@ -241,7 +241,7 @@ function ConstellationConnectionsMap() {
       ref={mapRef}
       className="constellation-map"
       role="region"
-      aria-labelledby="capabilities-heading"
+      aria-label="Схема возможностей платформы"
     >
 
       <canvas ref={canvasRef} className="constellation-map__canvas" aria-hidden="true" />
@@ -311,18 +311,5 @@ function ConstellationConnectionsMap() {
 }
 
 export default function CapabilitiesConstellation() {
-  return (
-    <div className="capabilities-constellation">
-      <header className="capabilities-section__head">
-        <h2 id="capabilities-heading" className="capabilities-section__title">
-          Возможности платформы
-        </h2>
-        <p className="capabilities-section__lead">
-          Шесть модулей на орбите вокруг impleo. Выберите точку на схеме — откроется карточка с описанием и ссылкой в
-          демо.
-        </p>
-      </header>
-      <ConstellationConnectionsMap />
-    </div>
-  );
+  return null;
 }

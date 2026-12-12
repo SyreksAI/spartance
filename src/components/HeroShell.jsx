@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { analyzeProblem } from "../lib/analyzeProblem.js";
 import { attachDiagnosisInsights } from "../lib/diagnosisInsights.js";
 import { ensureSessionSynced } from "../lib/platformAuth.js";
@@ -7,13 +7,9 @@ import HeroMatchResults from "./HeroMatchResults.jsx";
 import HeroFollowUpSheet from "./HeroFollowUpSheet.jsx";
 import HeroRefineChat from "./HeroRefineChat.jsx";
 import TzDocumentModal from "./TzDocumentModal.jsx";
-import ProblemDiscoverySurvey from "./ProblemDiscoverySurvey.jsx";
-import { fetchHeroMatches } from "../lib/heroSolutionMatch.js";
-import {
-  countAnswered,
-  isSurveyCompleted,
-  loadSurveyState,
-} from "../lib/problemDiscoverySurvey.js";
+import ProblemCheckpointTest from "./ProblemCheckpointTest.jsx";
+import { ConstellationConnectionsMap } from "./CapabilitiesConstellation.jsx";
+import { fetchHeroMatches, matchTopExecutors } from "../lib/heroSolutionMatch.js";
 
 /** Что платформа предлагает по сути — показываем сразу на лендинге. */
 const PLATFORM_OFFER = {
@@ -65,11 +61,10 @@ function PreviewLikeFooter({ tzReady, matchLoading, matchResults, onLike }) {
 }
 
 const QUICK_TESTS = [
-  "Теряем лиды в мессенджерах",
+  "Теряем лиды в чатах",
   "Долго считаем сметы",
-  "Перегруз поддержки в чатах",
-  "Юристы тонут в согласовании договоров",
-  "Не успеваем пополнять склад",
+  "Очередь в поддержке",
+  "Долгие договоры",
 ];
 
 export default function HeroShell({ compact = false }) {
@@ -78,12 +73,13 @@ export default function HeroShell({ compact = false }) {
   const [preview, setPreview] = useState(() => buildShowcasePreview(QUICK_TESTS[0]));
   const [activeQuick, setActiveQuick] = useState(null);
   const [tzOpen, setTzOpen] = useState(false);
-  const [surveyOpen, setSurveyOpen] = useState(false);
-  const [surveyDone, setSurveyDone] = useState(() => isSurveyCompleted(loadSurveyState()));
-  const [surveyInProgress, setSurveyInProgress] = useState(() => {
-    const saved = loadSurveyState();
-    return countAnswered(saved) > 0 && !isSurveyCompleted(saved);
-  });
+  const [checkpointOpen, setCheckpointOpen] = useState(false);
+  const [checkpointProblem, setCheckpointProblem] = useState("");
+  const [pageResult, setPageResult] = useState(null);
+  const [executorList, setExecutorList] = useState(null);
+  const pageResultRef = useRef(null);
+  const planetRef = useRef(null);
+  const planetBoxRef = useRef(null);
   const [matchLoading, setMatchLoading] = useState(false);
   const [matchResults, setMatchResults] = useState(null);
   const [refineChatOpen, setRefineChatOpen] = useState(false);
@@ -92,6 +88,37 @@ export default function HeroShell({ compact = false }) {
   useEffect(() => {
     ensureSessionSynced().catch(() => {});
   }, []);
+
+  useLayoutEffect(() => {
+    const planet = planetRef.current;
+    if (!planet || compact || pageResult) return;
+    planetBoxRef.current = planet.getBoundingClientRect();
+  }, [pageResult, compact]);
+
+  useLayoutEffect(() => {
+    const planet = planetRef.current;
+    const prev = planetBoxRef.current;
+    if (!planet || compact || !pageResult || !prev) return undefined;
+    planet.style.transition = "none";
+    planet.style.transform = "none";
+    const next = planet.getBoundingClientRect();
+    const dx = prev.left - next.left;
+    const dy = prev.top - next.top;
+    if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return undefined;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    planet.style.transform = `translate(${dx}px, ${dy}px)`;
+    let inner = 0;
+    const frame = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(() => {
+        planet.style.transition = "transform 0.85s cubic-bezier(0.22, 1, 0.36, 1)";
+        planet.style.transform = "translate(0, 0)";
+      });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      cancelAnimationFrame(inner);
+    };
+  }, [pageResult, compact]);
 
   useEffect(() => {
     if (!matchResults || matchLoading) return;
@@ -225,41 +252,27 @@ export default function HeroShell({ compact = false }) {
     }
   }
 
+  function openCheckpoint(value) {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      setInputError(true);
+      return;
+    }
+    setInputError(false);
+    setCheckpointProblem(trimmed);
+    setCheckpointOpen(true);
+  }
+
   function handleSubmit(e) {
     e.preventDefault();
-    runProcess(problem);
+    openCheckpoint(problem);
   }
 
   function handleQuickTest(label) {
     setProblem(label);
     setActiveQuick(label);
-    runProcess(label);
+    setInputError(false);
   }
-
-  function refreshSurveyFlags() {
-    const saved = loadSurveyState();
-    setSurveyDone(isSurveyCompleted(saved));
-    setSurveyInProgress(countAnswered(saved) > 0 && !isSurveyCompleted(saved));
-  }
-
-  function handleSurveyComplete(derivedProblem) {
-    setSurveyDone(true);
-    setSurveyInProgress(false);
-    setProblem(derivedProblem);
-    setActiveQuick(null);
-    runProcess(derivedProblem, { fromSurvey: true });
-  }
-
-  function handleSurveyClose() {
-    setSurveyOpen(false);
-    refreshSurveyFlags();
-  }
-
-  const discoveryBtnLabel = surveyDone
-    ? "Вернуться к опросу"
-    : surveyInProgress
-      ? "Продолжить опрос"
-      : "Я не понимаю свою проблему";
 
   const placeholderClass = (text) =>
     text === "—" && !preview.ready ? "preview-placeholder" : undefined;
@@ -283,7 +296,6 @@ export default function HeroShell({ compact = false }) {
           placeholder="Опишите вашу проблему.."
           maxLength={500}
           required
-          aria-labelledby={compact ? undefined : "heroIntakeLabel"}
           aria-invalid={inputError || undefined}
           value={problem}
           onChange={(e) => {
@@ -301,11 +313,6 @@ export default function HeroShell({ compact = false }) {
 
   const intake = (
     <div className={compact ? undefined : "hero-intake-block"}>
-      {!compact ? (
-        <p className="hero-intake-label" id="heroIntakeLabel">
-          Опишите бизнес-задачу — платформа соберёт маршрут внедрения
-        </p>
-      ) : null}
       {intakeForm}
       {!compact ? <p className="hero-quick-label">Примеры для быстрого старта</p> : null}
       <div className="hero-quick" role="group" aria-label="Примеры задач">
@@ -322,197 +329,94 @@ export default function HeroShell({ compact = false }) {
           </button>
         ))}
       </div>
-      {!compact ? (
-        <div className="hero-discovery-actions">
-          <button
-            type="button"
-            className="btn btn-secondary hero-discovery-btn"
-            disabled={preview.loading}
-            onClick={() => setSurveyOpen(true)}
-          >
-            {discoveryBtnLabel}
-          </button>
-          {surveyDone ? <span className="hero-discovery-note">Ответы сохранены · можно посмотреть или пройти заново</span> : null}
-          {surveyInProgress && !surveyDone ? (
-            <span className="hero-discovery-note">Опрос можно закрыть и вернуться позже</span>
-          ) : null}
-        </div>
-      ) : null}
     </div>
   );
 
+  const showPlanet = !compact;
+  const revealed = Boolean(pageResult) && showPlanet;
+
+  const resultBlock = pageResult ? (
+        <section className="checkpoint-page" ref={pageResultRef} aria-live="polite">
+          <h2>Что получилось</h2>
+          <div className="checkpoint-test__result">
+            <section>
+              <h3>Проблема</h3>
+              <p>{pageResult.problem}</p>
+            </section>
+            <section>
+              <h3>Решение</h3>
+              <p>{pageResult.solution}</p>
+            </section>
+            <section>
+              <h3 className="checkpoint-page__label">
+                Пилот
+                <span className="checkpoint-page__help">
+                  <button type="button" className="checkpoint-page__help-btn" aria-label="Что такое пилот">
+                    ?
+                  </button>
+                  <span className="checkpoint-page__help-tip" role="tooltip">
+                    Короткий пробный запуск на одном процессе. Смотрим, есть ли эффект, и только потом решаем, делать ли это на всю компанию.
+                  </span>
+                </span>
+              </h3>
+              <p>{pageResult.pilot}</p>
+            </section>
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary checkpoint-page__cta"
+            onClick={() =>
+              setExecutorList(
+                matchTopExecutors({
+                  problem: pageResult.problem,
+                  solution: pageResult.solution,
+                }),
+              )
+            }
+          >
+            Получить исполнителя
+          </button>
+          {executorList ? (
+            <ol className="checkpoint-executors">
+              {executorList.map((person, index) => (
+                <li key={person.id}>
+                  <span className="checkpoint-executors__rank">{index + 1}</span>
+                  <div>
+                    <strong>{person.name}</strong>
+                    <p>{person.focus}</p>
+                    <p className="checkpoint-executors__note">
+                      {person.readyTitle
+                        ? `Готовое решение: ${person.readyTitle}`
+                        : "Может решить эту задачу"}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          ) : null}
+        </section>
+  ) : null;
+
   return (
     <>
-      <div className="hero-grid">
+      <div className={`hero-grid${showPlanet ? " hero-grid--with-planet" : " hero-grid--solo"}${revealed ? " is-revealed" : ""}`}>
         {compact ? intake : (
           <div className="hero-welcome">
-            <p className="eyebrow hero-eyebrow">Enterprise · внедрение ИИ с измеримым результатом</p>
-            <div className="hero-title-glass">
-              <h1 className="hero-title">
-                От бизнес-задачи до{" "}
-                <span className="hero-title-accent">результата внедрения ИИ</span>
-              </h1>
-            </div>
-            <p className="hero-lead">
-              Определите потенциал автоматизации, подберите решение и запустите пилот с понятными KPI — без
-              лишнего шума на старте.
-            </p>
+            <h1 className="hero-title">У бизнеса есть задачи. У технологий — возможности.</h1>
             {intake}
           </div>
         )}
 
-        <div className="preview-panel-wrap">
-          <figure
-            className={`preview-panel glass-surface${preview.ready ? " is-ready" : ""}`}
-            id="heroPreview"
-            aria-label="Результат обработки"
-            aria-live="polite"
-          >
-            <div className="preview-toolbar">
-              <span id="previewTitle">{preview.title}</span>
-              <div className="preview-toolbar__actions">
-                {tzReady ? (
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm preview-chat-trigger"
-                    aria-expanded={refineChatOpen}
-                    onClick={() => setRefineChatOpen(true)}
-                  >
-                    <span className="preview-chat-trigger__icon" aria-hidden="true">💬</span>
-                    Чат с ИИ
-                  </button>
-                ) : null}
-                <span className={preview.badge.className} id="previewStatusBadge">
-                  {preview.badge.text}
-                </span>
-              </div>
-            </div>
-            <figcaption className="visually-hidden">Структурированный результат диагностики</figcaption>
-            <div className="preview-body">
-              <div className="preview-route-head">
-                <p className="preview-route-kicker">Маршрут · 4 шага к пилоту</p>
-                <div className="progress preview-route-progress">
-                  <div className="progress-bar" id="previewProgress" style={{ width: preview.progress }} />
-                </div>
-                <span className="demo-label preview-route-stage" id="previewStage">
-                  {preview.stage}
-                </span>
-              </div>
+        {showPlanet ? (
+          <div className="hero-planet capabilities-section--elara" ref={planetRef}>
+            <ConstellationConnectionsMap />
+          </div>
+        ) : null}
 
-              <div className="preview-route-core" aria-label="Задача и ответ платформы">
-                <dl className="preview-row preview-row--problem">
-                  <dt>Проблема</dt>
-                  <dd id="outProblem" className={placeholderClass(preview.problem)}>
-                    {preview.problem}
-                  </dd>
-                </dl>
-                {diagnosisComplete && (preview.losses || preview.blindSpots || preview.problemFraming) ? (
-                  <div className="preview-analytics" aria-label="Аналитика по задаче">
-                    <p className="preview-analytics__kicker">Аналитика</p>
-                    {preview.problemFraming ? (
-                      <p className="preview-analytics__framing">{preview.problemFraming}</p>
-                    ) : null}
-                    <ul className="preview-analytics__list">
-                      {preview.losses ? (
-                        <li>
-                          <span className="preview-analytics__label">Что теряем</span>
-                          <span className="preview-analytics__value">{preview.losses}</span>
-                        </li>
-                      ) : null}
-                      {preview.blindSpots ? (
-                        <li>
-                          <span className="preview-analytics__label">Слепые зоны</span>
-                          <span className="preview-analytics__value">{preview.blindSpots}</span>
-                        </li>
-                      ) : null}
-                    </ul>
-                  </div>
-                ) : null}
-                <span className="preview-route-arrow" aria-hidden="true">
-                  ↓
-                </span>
-                <dl className="preview-row preview-row--solution">
-                  <dt>Решение</dt>
-                  <dd id="outSolution" className={placeholderClass(preview.solution)}>
-                    <p className="preview-solution-lead">{preview.solution}</p>
-                    {preview.solutionDetail ? (
-                      <p className="preview-solution-detail">{preview.solutionDetail}</p>
-                    ) : null}
-                    {diagnosisComplete && preview.followUpQuestions?.length && !preview.followUpCompleted ? (
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm preview-followup-btn"
-                        onClick={() => setFollowUpOpen(true)}
-                      >
-                        Ответить на доп. вопросы
-                        <span className="preview-followup-btn__hint">необязательно</span>
-                      </button>
-                    ) : null}
-                    {preview.followUpCompleted ? (
-                      <p className="preview-followup-done text-muted">Ответы на доп. вопросы учтены.</p>
-                    ) : null}
-                  </dd>
-                </dl>
-              </div>
-
-              <div className="preview-route-steps">
-                <dl className="preview-row preview-row--step preview-row--tz">
-                  <dt>ТЗ и расчёт</dt>
-                  <dd id="outTz" className={placeholderClass(preview.tzSummary)}>
-                    <span className="preview-tz-summary">{preview.tzSummary}</span>
-                    {preview.ready ? (
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm preview-tz-expand"
-                        disabled={!preview.tzMarkdown}
-                        aria-expanded={tzOpen}
-                        aria-haspopup="dialog"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          if (preview.tzMarkdown) setTzOpen(true);
-                        }}
-                      >
-                        {tzOpen ? "ТЗ открыто" : preview.tzMarkdown ? "Развернуть ТЗ" : "ТЗ формируется…"}
-                      </button>
-                    ) : null}
-                  </dd>
-                </dl>
-                <dl className="preview-row preview-row--step">
-                  <dt>Эффект</dt>
-                  <dd id="outEffect" className={placeholderClass(preview.effect)}>
-                    {preview.effect}
-                  </dd>
-                </dl>
-                <dl className="preview-row preview-row--step">
-                  <dt>Пилот</dt>
-                  <dd id="outPilot" className={placeholderClass(preview.pilot)}>
-                    {preview.pilot}
-                  </dd>
-                </dl>
-              </div>
-
-            </div>
-          </figure>
-          <PreviewLikeFooter
-            tzReady={tzReady}
-            matchLoading={matchLoading}
-            matchResults={matchResults}
-            onLike={handleLikeSolution}
-          />
-        </div>
+        {revealed ? resultBlock : null}
       </div>
 
-      {matchLoading || matchResults ? (
-        <HeroMatchResults
-          loading={matchLoading}
-          matches={matchResults}
-          routeContext={{
-            problem: preview.problem,
-            solution: preview.solution,
-          }}
-        />
-      ) : null}
+      {!revealed ? resultBlock : null}
 
       <TzDocumentModal
         open={tzOpen}
@@ -537,18 +441,15 @@ export default function HeroShell({ compact = false }) {
         onPreviewUpdated={handleFollowUpApplied}
       />
 
-      {!compact ? (
-        <ProblemDiscoverySurvey
-          open={surveyOpen}
-          onClose={handleSurveyClose}
-          onComplete={handleSurveyComplete}
-          onReset={() => {
-            setSurveyDone(false);
-            setSurveyInProgress(false);
-          }}
-          busy={preview.loading}
-        />
-      ) : null}
+      <ProblemCheckpointTest
+        open={checkpointOpen}
+        problem={checkpointProblem}
+        onClose={() => setCheckpointOpen(false)}
+        onComplete={(result) => {
+          setExecutorList(null);
+          setPageResult(result);
+        }}
+      />
     </>
   );
 }

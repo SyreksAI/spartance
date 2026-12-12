@@ -2,10 +2,8 @@ import { useEffect, useState } from "react";
 
 const sections = [
   ["glavnaya", "Главная"],
-  ["vozmozhnosti", "Возможности"],
-  ["katalog", "Каталог решений"],
+  ["marketplace", "Маркетплейс"],
   ["kak-rabotaet", "Как работает"],
-  ["bezopasnost", "Безопасность"],
 ];
 
 export function MarketingHeader({ children }) {

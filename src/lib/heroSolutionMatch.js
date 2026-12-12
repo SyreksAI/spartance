@@ -38,6 +38,26 @@ export const HERO_DEMO_EXECUTORS = [
     focus: "Документы, склад, прогноз спроса",
     keywords: ["склад", "документ", "договор", "логист", "прогноз", "запас"],
   },
+  {
+    id: "orlova",
+    name: "Елена Орлова",
+    rating: 4.7,
+    pilots: 5,
+    avgWeeks: 4,
+    industries: ["Инжиниринг", "Строительство"],
+    focus: "Сметы, КП, проверка нормативов",
+    keywords: ["смет", "кп", "расчёт", "расчет", "прораб", "нормати"],
+  },
+  {
+    id: "ilin",
+    name: "Павел Ильин",
+    rating: 4.4,
+    pilots: 3,
+    avgWeeks: 5,
+    industries: ["Услуги", "B2B"],
+    focus: "Договоры, согласования, база знаний",
+    keywords: ["договор", "документ", "юрист", "согласован", "поддерж", "faq"],
+  },
 ];
 
 const FALLBACK_SOLUTIONS = [
@@ -230,13 +250,13 @@ function rankSolutions(solutions, corpusTokens, context) {
   );
 }
 
-function rankExecutors(executors, corpusTokens, context) {
+function rankExecutors(executors, corpusTokens, context, limit = TOP_EXECUTORS) {
   const scored = executors.map((item) => ({
     item,
     raw: rawExecutorScore(item, corpusTokens),
   }));
   scored.sort((a, b) => b.raw - a.raw);
-  const top = scored.slice(0, TOP_EXECUTORS);
+  const top = scored.slice(0, limit);
   return attachMatchPercents(
     top.map((entry) => entry.item),
     top.map((entry) => entry.raw),
@@ -268,6 +288,39 @@ function buildMatchSummary(corpusTokens, catalogSize, solutions, executors) {
       `В выборке каталога — ${catalogSize} решений; показаны 3 с наибольшим скорингом близости к вашему маршруту ` +
       `(лучший метч по решению — ${solutions[0]?.matchPercent ?? "—"}%, по исполнителю — ${executors[0]?.matchPercent ?? "—"}%).`,
   };
+}
+
+function readySolutionFor(executor, tokens) {
+  let best = null;
+  let bestScore = 0;
+  const executorBlob = `${executor.focus} ${(executor.keywords ?? []).join(" ")}`.toLowerCase();
+  for (const solution of FALLBACK_SOLUTIONS) {
+    const card = `${solution.name} ${solution.description} ${(solution.keywords ?? []).join(" ")}`.toLowerCase();
+    let problemHits = 0;
+    for (const token of tokens) {
+      if (card.includes(token)) problemHits += 1;
+    }
+    if (!problemHits) continue;
+    let score = problemHits * 2;
+    for (const key of solution.keywords ?? []) {
+      if (executorBlob.includes(key)) score += 3;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = solution;
+    }
+  }
+  if (!best || bestScore < 5) return null;
+  return best.name;
+}
+
+/** Топ специалистов под формулировку проблемы и предложенное решение. */
+export function matchTopExecutors(context, limit = 5) {
+  const corpus = buildCorpus(context);
+  return rankExecutors(HERO_DEMO_EXECUTORS, corpus, context, limit).map((item) => ({
+    ...item,
+    readyTitle: readySolutionFor(item, corpus),
+  }));
 }
 
 export function formatSolutionPrice(value) {
