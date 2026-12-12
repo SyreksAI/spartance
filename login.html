@@ -7,23 +7,65 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="css/marketing.css" />
   </head>
-  <body>
-    <div class="container" style="max-width:400px;padding-top:80px">
-      <a class="brand" href="index.html" style="margin-bottom:32px"><img class="brand-logo" src="assets/impleo-logo.jpg" alt="impleo" width="148" height="38" decoding="async" /></a>
-      <h1 style="font-size:var(--text-page);font-weight:600;color:var(--text);margin-bottom:8px">Вход</h1>
-      <p style="margin-bottom:24px">Корпоративный доступ к рабочему пространству.</p>
-      <form class="card card-pad stack-4" action="app/overview.html">
-        <div class="field">
-          <label for="email">Рабочий email</label>
-          <input class="input" id="email" type="email" autocomplete="username" required />
+  <body class="auth-page page-has-dot-field" data-auth-role="customer" data-auth-mode="login">
+    <div id="page-dot-root"></div>
+
+    <div class="auth-page-wrap">
+      <a class="auth-logo" href="index.html" aria-label="На главную">
+        <img src="assets/impleo-logo.jpg" alt="impleo" width="148" height="38" decoding="async" />
+      </a>
+
+      <div class="auth-segmented auth-role-toggle" role="radiogroup" aria-label="Роль">
+        <label class="auth-segment auth-segment--role" data-auth-role-card="executor">
+          <input type="radio" name="auth-role" value="executor" />
+          <span class="auth-segment-icon" aria-hidden="true">◆</span>
+          Исполнитель
+        </label>
+        <label class="auth-segment auth-segment--role is-selected" data-auth-role-card="customer">
+          <input type="radio" name="auth-role" value="customer" checked />
+          <span class="auth-segment-icon" aria-hidden="true">●</span>
+          Заказчик
+        </label>
+      </div>
+
+      <form id="auth-form" class="auth-form-card" novalidate>
+        <div class="auth-form-card__glow" aria-hidden="true"></div>
+        <div class="auth-form-card__inner">
+          <p class="auth-form-badge" id="auth-form-badge">Кабинет заказчика</p>
+          <p class="auth-form-lead" id="auth-form-lead">Корпоративный email и пароль (в демо не проверяются).</p>
+
+          <div class="field auth-field">
+            <label for="auth-email">Рабочий email</label>
+            <input class="input" id="auth-email" name="email" type="email" autocomplete="username" required />
+          </div>
+          <div class="field auth-field" id="auth-org-field" hidden>
+            <label for="auth-org" id="auth-org-label">Компания</label>
+            <input
+              class="input"
+              id="auth-org"
+              name="org"
+              type="text"
+              autocomplete="organization"
+              placeholder="ООО «Ваша компания»"
+            />
+          </div>
+          <div class="field auth-field">
+            <label for="auth-pass">Пароль</label>
+            <input class="input" id="auth-pass" name="password" type="password" autocomplete="current-password" required />
+          </div>
+
+          <button class="btn auth-submit" type="submit" id="auth-submit">Войти как заказчик</button>
+
+          <p class="auth-mode-switch">
+            <span id="auth-mode-switch-text">У вас ещё нет аккаунта?</span>
+            <button type="button" class="auth-mode-switch-link" id="auth-mode-switch-action" data-auth-mode-toggle="register">
+              Зарегистрироваться
+            </button>
+          </p>
         </div>
-        <div class="field">
-          <label for="pass">Пароль</label>
-          <input class="input" id="pass" type="password" autocomplete="current-password" required />
-        </div>
-        <button class="btn btn-primary" type="submit" style="width:100%">Войти</button>
-        <p class="demo-label">Демо: форма ведёт в кабинет без проверки учётных данных.</p>
       </form>
     </div>
+
+    <script type="module" src="/js/login-entry.jsx"></script>
   </body>
 </html>

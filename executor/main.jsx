@@ -18,6 +18,15 @@ const pages = { ...menuPages, skills: "Мои навыки" };
 const parentPages = { skills: "profile" };
 
 const storageKey = "marshrut-ai.executor.v1";
+const authStorageKey = "marshrut_auth";
+
+function readPlatformAuth() {
+  try {
+    return JSON.parse(localStorage.getItem(authStorageKey));
+  } catch {
+    return null;
+  }
+}
 
 function readPage() {
   const page = window.location.hash.slice(1);
@@ -34,6 +43,28 @@ function readState() {
     // Use the sample workspace if browser storage is unavailable.
   }
   return { ...initialState, solutions: demoSolutions };
+}
+
+function ExecutorAuthFooter() {
+  const auth = readPlatformAuth();
+  const who = auth?.displayName || auth?.email;
+
+  return (
+    <div className="sidebar-footer">
+      {auth?.role === "executor" && who ? (
+        <>
+          <p className="auth-session-chip">
+            <span className="auth-session-role auth-session-role--executor">Исполнитель</span>
+            <span className="auth-session-who">{who}</span>
+          </p>
+          <a className="auth-session-switch" href="../login.html?role=executor">
+            Сменить роль
+          </a>
+        </>
+      ) : null}
+      <span className="demo-label">Демо-режим</span>
+    </div>
+  );
 }
 
 function Tags({ values }) {
@@ -352,13 +383,13 @@ function Workspace() {
         </div>
         <button type="button" className="executor-menu-backdrop" aria-hidden="true" tabIndex={-1}
           data-open={menuOpen} onClick={closeMenu} />
-        <nav id="executor-navigation" className="sidebar-nav" aria-label="Кабинет продавца" data-open={menuOpen}>
+        <nav id="executor-navigation" className="sidebar-nav" aria-label="Кабинет исполнителя" data-open={menuOpen}>
           <div className="executor-drawer-header">
-            <span>Кабинет продавца</span>
+            <span>Кабинет исполнителя</span>
             <button type="button" className="icon-btn" ref={menuCloseButton}
               aria-label="Закрыть меню" onClick={closeMenu}>×</button>
           </div>
-          <p className="nav-group-label">Кабинет продавца</p>
+          <p className="nav-group-label">Кабинет исполнителя</p>
           {Object.entries(menuPages).map(([id, title]) => (
             <a className="nav-link" href={`#${id}`} key={id} aria-current={(parentPages[page] ?? page) === id ? "page" : undefined}
               onClick={() => {
@@ -366,12 +397,12 @@ function Workspace() {
               }}>{title}</a>
           ))}
         </nav>
-        <div className="sidebar-footer"><span className="demo-label">Демо-режим</span></div>
+        <ExecutorAuthFooter />
       </aside>
       <div className="app-main">
         <header className="app-header">
           <ol className="breadcrumb">
-            <li>Кабинет продавца</li>
+            <li>Кабинет исполнителя</li>
             <li aria-current="page">{pages[page]}</li>
           </ol>
         </header>

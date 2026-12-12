@@ -1,23 +1,40 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { analyzeProblem } from "../lib/analyzeProblem.js";
 import { diagnoseViaApi } from "../lib/diagnoseApi.js";
 import TzDocumentModal from "./TzDocumentModal.jsx";
+import ProblemDiscoverySurvey from "./ProblemDiscoverySurvey.jsx";
+import {
+  countAnswered,
+  isSurveyCompleted,
+  loadSurveyState,
+} from "../lib/problemDiscoverySurvey.js";
 
-const initialPreview = {
-  ready: false,
-  loading: false,
-  title: "Рабочее пространство · ожидает ввод",
-  badge: { text: "Черновик", className: "status" },
-  progress: "0%",
-  stage: "Этап 1 из 4 · введите проблему и нажмите «Обработать»",
-  problem: "—",
-  solution: "—",
-  tzSummary: "—",
-  tzMarkdown: "",
-  effect: "—",
-  pilot: "—",
-  statusNode: <span className="status">Не обработано</span>,
+/** Что платформа предлагает по сути — показываем сразу на лендинге. */
+const PLATFORM_OFFER = {
+  solution: "Интегрирование ИИ в бизнес",
+  effect: "Автоматизация процесса и повышение качества",
+  tzSummary: "ТЗ на пилот: внедрение ИИ в процесс с KPI, сроками и оценкой бюджета",
+  pilot: "4–6 недель · пилот с измеримыми показателями до масштабирования",
 };
+
+const SHOWCASE_PROBLEM_MS = 5500;
+
+function buildShowcasePreview(problem) {
+  return {
+    ready: false,
+    loading: false,
+    title: "Рабочее пространство · пример маршрута",
+    badge: { text: "Пример", className: "status status-info" },
+    progress: "28%",
+    stage: "Этап 1 из 4 · так платформа связывает задачу с внедрением ИИ",
+    problem,
+    solution: PLATFORM_OFFER.solution,
+    tzSummary: PLATFORM_OFFER.tzSummary,
+    tzMarkdown: "",
+    effect: PLATFORM_OFFER.effect,
+    pilot: PLATFORM_OFFER.pilot,
+  };
+}
 
 const QUICK_TESTS = [
   "Теряем лиды в мессенджерах",
@@ -30,11 +47,32 @@ const QUICK_TESTS = [
 export default function HeroShell({ compact = false }) {
   const [problem, setProblem] = useState("");
   const [inputError, setInputError] = useState(false);
-  const [preview, setPreview] = useState(initialPreview);
+  const [preview, setPreview] = useState(() => buildShowcasePreview(QUICK_TESTS[0]));
   const [activeQuick, setActiveQuick] = useState(null);
   const [tzOpen, setTzOpen] = useState(false);
+  const [surveyOpen, setSurveyOpen] = useState(false);
+  const [surveyDone, setSurveyDone] = useState(() => isSurveyCompleted(loadSurveyState()));
+  const [surveyInProgress, setSurveyInProgress] = useState(() => {
+    const saved = loadSurveyState();
+    return countAnswered(saved) > 0 && !isSurveyCompleted(saved);
+  });
 
-  async function runProcess(value) {
+  useEffect(() => {
+    if (preview.ready || preview.loading) return undefined;
+
+    let index = 0;
+    const timer = window.setInterval(() => {
+      index = (index + 1) % QUICK_TESTS.length;
+      setPreview((current) => {
+        if (current.ready || current.loading) return current;
+        return { ...current, problem: QUICK_TESTS[index] };
+      });
+    }, SHOWCASE_PROBLEM_MS);
+
+    return () => window.clearInterval(timer);
+  }, [preview.ready, preview.loading]);
+
+  async function runProcess(value, { fromSurvey = false } = {}) {
     if (preview.loading) return;
     const trimmed = value.trim();
     if (!trimmed) {
@@ -43,11 +81,7 @@ export default function HeroShell({ compact = false }) {
     }
     setInputError(false);
     setTzOpen(false);
-    setPreview((p) => ({
-      ...p,
-      loading: true,
-      statusNode: <span className="status status-info">GigaChat · обработка…</span>,
-    }));
+    setPreview((p) => ({ ...p, loading: true }));
 
     let data;
     let fromGiga = false;
@@ -64,20 +98,19 @@ export default function HeroShell({ compact = false }) {
       title: `Рабочее пространство · Диагностика #D-${String(Math.floor(2800 + Math.random() * 200))}`,
       badge: { text: "В работе", className: "status status-info" },
       progress: "62%",
-      stage: fromGiga
-        ? "Этап 2 из 4 · ТЗ и расчёт · GigaChat"
-        : "Этап 2 из 4 · черновик (офлайн, API недоступен)",
+      stage: fromSurvey
+        ? fromGiga
+          ? "Этап 2 из 4 · по результатам опроса · GigaChat"
+          : "Этап 2 из 4 · по результатам опроса (офлайн)"
+        : fromGiga
+          ? "Этап 2 из 4 · ТЗ и расчёт · GigaChat"
+          : "Этап 2 из 4 · черновик (офлайн, API недоступен)",
       problem: data.problem,
       solution: data.solution,
       tzSummary: data.tzSummary ?? data.effect,
       tzMarkdown: data.tzMarkdown ?? "",
       effect: data.effect,
       pilot: data.pilot,
-      statusNode: (
-        <span className={`status ${fromGiga ? "status-warning" : "status-info"}`}>
-          {fromGiga ? "Ожидает согласования ТЗ" : "Демо-шаблон · проверьте бэкенд"}
-        </span>
-      ),
     });
   }
 
@@ -92,6 +125,31 @@ export default function HeroShell({ compact = false }) {
     runProcess(label);
   }
 
+  function refreshSurveyFlags() {
+    const saved = loadSurveyState();
+    setSurveyDone(isSurveyCompleted(saved));
+    setSurveyInProgress(countAnswered(saved) > 0 && !isSurveyCompleted(saved));
+  }
+
+  function handleSurveyComplete(derivedProblem) {
+    setSurveyDone(true);
+    setSurveyInProgress(false);
+    setProblem(derivedProblem);
+    setActiveQuick(null);
+    runProcess(derivedProblem, { fromSurvey: true });
+  }
+
+  function handleSurveyClose() {
+    setSurveyOpen(false);
+    refreshSurveyFlags();
+  }
+
+  const discoveryBtnLabel = surveyDone
+    ? "Вернуться к опросу"
+    : surveyInProgress
+      ? "Продолжить опрос"
+      : "Я не понимаю свою проблему";
+
   const placeholderClass = (text) =>
     text === "—" && !preview.ready ? "preview-placeholder" : undefined;
 
@@ -105,31 +163,40 @@ export default function HeroShell({ compact = false }) {
       <label className="visually-hidden" htmlFor="problemInput">
         Опишите вашу проблему
       </label>
-      <input
-        className={`hero-intake-input${inputError ? " input-error" : ""}`}
-        id="problemInput"
-        type="text"
-        name="problem"
-        placeholder="Опишите вашу проблему..."
-        maxLength={500}
-        required
-        aria-invalid={inputError || undefined}
-        value={problem}
+      <div className={`hero-intake-field${inputError ? " is-error" : ""}`}>
+        <input
+          className={`hero-intake-input${inputError ? " input-error" : ""}`}
+          id="problemInput"
+          type="text"
+          name="problem"
+          placeholder="Опишите вашу проблему.."
+          maxLength={500}
+          required
+          aria-labelledby={compact ? undefined : "heroIntakeLabel"}
+          aria-invalid={inputError || undefined}
+          value={problem}
           onChange={(e) => {
             setProblem(e.target.value);
             if (inputError) setInputError(false);
             setActiveQuick(null);
           }}
-      />
-      <button type="submit" className="btn btn-primary hero-intake-btn" id="heroProcessBtn" disabled={preview.loading}>
-        Обработать
-      </button>
+        />
+        <button type="submit" className="btn btn-primary hero-intake-btn" id="heroProcessBtn" disabled={preview.loading}>
+          Обработать
+        </button>
+      </div>
     </form>
   );
 
   const intake = (
     <div className={compact ? undefined : "hero-intake-block"}>
+      {!compact ? (
+        <p className="hero-intake-label" id="heroIntakeLabel">
+          Опишите бизнес-задачу — платформа соберёт маршрут внедрения
+        </p>
+      ) : null}
       {intakeForm}
+      {!compact ? <p className="hero-quick-label">Примеры для быстрого старта</p> : null}
       <div className="hero-quick" role="group" aria-label="Примеры задач">
         {QUICK_TESTS.map((label) => (
           <button
@@ -144,6 +211,22 @@ export default function HeroShell({ compact = false }) {
           </button>
         ))}
       </div>
+      {!compact ? (
+        <div className="hero-discovery-actions">
+          <button
+            type="button"
+            className="btn btn-secondary hero-discovery-btn"
+            disabled={preview.loading}
+            onClick={() => setSurveyOpen(true)}
+          >
+            {discoveryBtnLabel}
+          </button>
+          {surveyDone ? <span className="hero-discovery-note">Ответы сохранены · можно посмотреть или пройти заново</span> : null}
+          {surveyInProgress && !surveyDone ? (
+            <span className="hero-discovery-note">Опрос можно закрыть и вернуться позже</span>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 
@@ -151,12 +234,17 @@ export default function HeroShell({ compact = false }) {
     <>
       <div className="hero-grid">
         {compact ? intake : (
-          <div>
-            <p className="eyebrow">Enterprise · внедрение ИИ с измеримым результатом</p>
-            <h1>От бизнес-задачи до результата внедрения ИИ</h1>
+          <div className="hero-welcome">
+            <p className="eyebrow hero-eyebrow">Enterprise · внедрение ИИ с измеримым результатом</p>
+            <div className="hero-title-glass">
+              <h1 className="hero-title">
+                От бизнес-задачи до{" "}
+                <span className="hero-title-accent">результата внедрения ИИ</span>
+              </h1>
+            </div>
             <p className="hero-lead">
-              Определите потенциал автоматизации, найдите подходящее решение и запустите пилот с измеримыми
-              показателями эффективности.
+              Определите потенциал автоматизации, подберите решение и запустите пилот с понятными KPI — без
+              лишнего шума на старте.
             </p>
             {intake}
           </div>
@@ -177,64 +265,70 @@ export default function HeroShell({ compact = false }) {
             </div>
             <figcaption className="visually-hidden">Структурированный результат диагностики</figcaption>
             <div className="preview-body">
-              <div>
-                <div className="progress" style={{ marginBottom: "var(--space-2)" }}>
+              <div className="preview-route-head">
+                <p className="preview-route-kicker">Маршрут · 4 шага к пилоту</p>
+                <div className="progress preview-route-progress">
                   <div className="progress-bar" id="previewProgress" style={{ width: preview.progress }} />
                 </div>
-                <span className="demo-label" id="previewStage">
+                <span className="demo-label preview-route-stage" id="previewStage">
                   {preview.stage}
                 </span>
               </div>
-              <dl className="preview-row">
-                <dt>Проблема</dt>
-                <dd id="outProblem" className={placeholderClass(preview.problem)}>
-                  {preview.problem}
-                </dd>
-              </dl>
-              <dl className="preview-row">
-                <dt>Решение</dt>
-                <dd id="outSolution" className={placeholderClass(preview.solution)}>
-                  {preview.solution}
-                </dd>
-              </dl>
-              <dl className="preview-row preview-row--tz">
-                <dt>ТЗ и расчёт</dt>
-                <dd id="outTz" className={placeholderClass(preview.tzSummary)}>
-                  <span className="preview-tz-summary">{preview.tzSummary}</span>
-                  {preview.ready ? (
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm preview-tz-expand"
-                      disabled={!preview.tzMarkdown}
-                      aria-expanded={tzOpen}
-                      aria-haspopup="dialog"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        if (preview.tzMarkdown) setTzOpen(true);
-                      }}
-                    >
-                      {tzOpen ? "ТЗ открыто" : preview.tzMarkdown ? "Развернуть ТЗ" : "ТЗ формируется…"}
-                    </button>
-                  ) : null}
-                </dd>
-              </dl>
-              <dl className="preview-row">
-                <dt>Эффект (оценка)</dt>
-                <dd id="outEffect" className={placeholderClass(preview.effect)}>
-                  {preview.effect}
-                </dd>
-              </dl>
-              <dl className="preview-row">
-                <dt>Пилот</dt>
-                <dd id="outPilot" className={placeholderClass(preview.pilot)}>
-                  {preview.pilot}
-                </dd>
-              </dl>
-              <dl className="preview-row">
-                <dt>Статус</dt>
-                <dd id="outStatus">{preview.statusNode}</dd>
-              </dl>
+
+              <div className="preview-route-core" aria-label="Задача и ответ платформы">
+                <dl className="preview-row preview-row--problem">
+                  <dt>Проблема</dt>
+                  <dd id="outProblem" className={placeholderClass(preview.problem)}>
+                    {preview.problem}
+                  </dd>
+                </dl>
+                <span className="preview-route-arrow" aria-hidden="true">
+                  ↓
+                </span>
+                <dl className="preview-row preview-row--solution">
+                  <dt>Решение</dt>
+                  <dd id="outSolution" className={placeholderClass(preview.solution)}>
+                    {preview.solution}
+                  </dd>
+                </dl>
+              </div>
+
+              <div className="preview-route-steps">
+                <dl className="preview-row preview-row--step preview-row--tz">
+                  <dt>ТЗ и расчёт</dt>
+                  <dd id="outTz" className={placeholderClass(preview.tzSummary)}>
+                    <span className="preview-tz-summary">{preview.tzSummary}</span>
+                    {preview.ready ? (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm preview-tz-expand"
+                        disabled={!preview.tzMarkdown}
+                        aria-expanded={tzOpen}
+                        aria-haspopup="dialog"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          if (preview.tzMarkdown) setTzOpen(true);
+                        }}
+                      >
+                        {tzOpen ? "ТЗ открыто" : preview.tzMarkdown ? "Развернуть ТЗ" : "ТЗ формируется…"}
+                      </button>
+                    ) : null}
+                  </dd>
+                </dl>
+                <dl className="preview-row preview-row--step">
+                  <dt>Эффект</dt>
+                  <dd id="outEffect" className={placeholderClass(preview.effect)}>
+                    {preview.effect}
+                  </dd>
+                </dl>
+                <dl className="preview-row preview-row--step">
+                  <dt>Пилот</dt>
+                  <dd id="outPilot" className={placeholderClass(preview.pilot)}>
+                    {preview.pilot}
+                  </dd>
+                </dl>
+              </div>
             </div>
           </figure>
         </div>
@@ -246,6 +340,19 @@ export default function HeroShell({ compact = false }) {
         markdown={preview.tzMarkdown}
         onClose={() => setTzOpen(false)}
       />
+
+      {!compact ? (
+        <ProblemDiscoverySurvey
+          open={surveyOpen}
+          onClose={handleSurveyClose}
+          onComplete={handleSurveyComplete}
+          onReset={() => {
+            setSurveyDone(false);
+            setSurveyInProgress(false);
+          }}
+          busy={preview.loading}
+        />
+      ) : null}
     </>
   );
 }

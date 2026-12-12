@@ -660,17 +660,59 @@
   }
 
   #diagnostic-root .hero-intake {
-    padding: 4px 4px 4px var(--space-3);
+    padding: 5px;
   }
 
   #diagnostic-root .hero-intake-input {
-    padding-inline-end: var(--space-1);
     font-size: var(--text-body);
   }
 
   #diagnostic-root .hero-intake-btn {
     padding-inline: var(--space-3);
   }
+}
+
+.auth-session-chip {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-caption);
+}
+
+.auth-session-role {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.auth-session-role--customer {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.auth-session-role--executor {
+  color: var(--success);
+  background: var(--success-soft);
+}
+
+.auth-session-who {
+  color: var(--text);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.auth-session-switch {
+  display: inline-block;
+  margin-bottom: var(--space-3);
+  font-size: var(--text-caption);
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.auth-session-switch:hover {
+  text-decoration: underline;
 }
 
 @media (prefers-reduced-motion: reduce) {

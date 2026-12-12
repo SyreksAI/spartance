@@ -95,13 +95,14 @@ export default function CatalogDirections() {
 
       <div className="catalog-fan" aria-label="Направления каталога">
         <ul className="catalog-fan__hand">
-          {DIRECTIONS.map((dir) => (
+          {DIRECTIONS.map((dir, index) => (
             <li
               key={dir.id}
               className={`catalog-card catalog-card--${dir.id}`}
               style={{
                 "--fan-tilt": `${dir.fan}deg`,
                 "--card-hue": dir.hue,
+                "--catalog-rise-delay": `${0.04 + index * 0.08}s`,
               }}
               tabIndex={0}
             >

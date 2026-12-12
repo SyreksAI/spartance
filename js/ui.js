@@ -178,4 +178,36 @@
   });
 
   window.addEventListener("scroll", closeTaskMenus, { passive: true });
+
+  const AUTH_KEY = "marshrut_auth";
+
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  try {
+    const auth = JSON.parse(localStorage.getItem(AUTH_KEY));
+    const shell = document.querySelector(".customer-dashboard");
+    if (auth?.role === "customer" && shell) {
+      const footer = shell.querySelector(".sidebar-footer");
+      if (footer) {
+        const who = auth.displayName || auth.email || "Заказчик";
+        footer.innerHTML = `
+          <p class="auth-session-chip">
+            <span class="auth-session-role auth-session-role--customer">Заказчик</span>
+            <span class="auth-session-who">${escapeHtml(who)}</span>
+          </p>
+          <a class="auth-session-switch" href="../login.html?role=customer">Сменить роль</a>
+          <span class="demo-label">Демо-режим</span>`;
+      }
+      const company = shell.querySelector(".customer-company");
+      if (company && auth.displayName) company.textContent = auth.displayName;
+    }
+  } catch {
+    /* ignore */
+  }
 })();
