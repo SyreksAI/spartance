@@ -120,6 +120,7 @@ function buildCorpus(context) {
     context.losses,
     context.blindSpots,
     context.solution,
+    context.solutionDetail,
     context.effect,
   ]
     .filter(Boolean)

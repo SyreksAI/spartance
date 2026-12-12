@@ -88,9 +88,6 @@ export default function CatalogDirections() {
         <p className="catalog-masthead__lead">
           Направления внедрения на лендинге. Полный поиск, фильтры и запуск пилота — после авторизации в кабинете.
         </p>
-        <a className="btn btn-primary catalog-masthead__cta" href="app/catalog.html">
-          Перейти в каталог приложения (демо)
-        </a>
       </header>
 
       <div className="catalog-fan" aria-label="Направления каталога">

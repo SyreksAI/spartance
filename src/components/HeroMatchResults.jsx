@@ -45,10 +45,12 @@ export default function HeroMatchResults({ loading, matches }) {
   if (loading) {
     return (
       <section className="hero-match" aria-live="polite" aria-busy="true">
-        <h2 className="hero-match__title">Подбираем из каталога</h2>
-        <p className="hero-match__lead text-muted">
-          Считаем близость решений и исполнителей к вашему маршруту и ТЗ…
-        </p>
+        <header className="hero-match__head">
+          <h2 className="hero-match__title">Подбираем из каталога</h2>
+          <p className="hero-match__lead text-muted">
+            Считаем близость решений и исполнителей к вашему маршруту и ТЗ…
+          </p>
+        </header>
         <ul className="hero-match__grid hero-match__grid--skeleton" aria-hidden="true">
           {[0, 1, 2].map((key) => (
             <li key={key} className="hero-match-card hero-match-card--ghost" />

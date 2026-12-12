@@ -3,6 +3,7 @@ import { analyzeProblem } from "../lib/analyzeProblem.js";
 import { attachDiagnosisInsights } from "../lib/diagnosisInsights.js";
 import { diagnoseViaApi } from "../lib/diagnoseApi.js";
 import HeroMatchResults from "./HeroMatchResults.jsx";
+import HeroFollowUpSheet from "./HeroFollowUpSheet.jsx";
 import HeroRefineChat from "./HeroRefineChat.jsx";
 import TzDocumentModal from "./TzDocumentModal.jsx";
 import ProblemDiscoverySurvey from "./ProblemDiscoverySurvey.jsx";
@@ -85,6 +86,7 @@ export default function HeroShell({ compact = false }) {
   const [matchLoading, setMatchLoading] = useState(false);
   const [matchResults, setMatchResults] = useState(null);
   const [refineChatOpen, setRefineChatOpen] = useState(false);
+  const [followUpOpen, setFollowUpOpen] = useState(false);
 
   useEffect(() => {
     if (!matchResults || matchLoading) return;
@@ -117,6 +119,7 @@ export default function HeroShell({ compact = false }) {
     setTzOpen(false);
     setMatchResults(null);
     setMatchLoading(false);
+    setFollowUpOpen(false);
     setPreview((p) => ({ ...p, loading: true }));
 
     let data;
@@ -157,6 +160,9 @@ export default function HeroShell({ compact = false }) {
       losses: data.losses,
       blindSpots: data.blindSpots,
       solution: data.solution,
+      solutionDetail: data.solutionDetail ?? "",
+      followUpQuestions: Array.isArray(data.followUpQuestions) ? data.followUpQuestions : [],
+      followUpCompleted: Boolean(data.followUpCompleted),
       tzSummary: data.tzSummary ?? data.effect,
       tzMarkdown: data.tzMarkdown ?? "",
       effect: data.effect,
@@ -165,6 +171,15 @@ export default function HeroShell({ compact = false }) {
   }
 
   function handlePreviewRefined(data) {
+    setMatchResults(null);
+    setTzOpen(false);
+    applyDiagnosisToPreview(data, {
+      fromGiga: data.source === "gigachat",
+      refined: true,
+    });
+  }
+
+  function handleFollowUpApplied(data) {
     setMatchResults(null);
     setTzOpen(false);
     applyDiagnosisToPreview(data, {
@@ -188,6 +203,7 @@ export default function HeroShell({ compact = false }) {
         losses: preview.losses,
         blindSpots: preview.blindSpots,
         solution: preview.solution,
+        solutionDetail: preview.solutionDetail,
         effect: preview.effect,
       });
       setMatchResults(matches);
@@ -391,7 +407,23 @@ export default function HeroShell({ compact = false }) {
                 <dl className="preview-row preview-row--solution">
                   <dt>Решение</dt>
                   <dd id="outSolution" className={placeholderClass(preview.solution)}>
-                    {preview.solution}
+                    <p className="preview-solution-lead">{preview.solution}</p>
+                    {preview.solutionDetail ? (
+                      <p className="preview-solution-detail">{preview.solutionDetail}</p>
+                    ) : null}
+                    {diagnosisComplete && preview.followUpQuestions?.length && !preview.followUpCompleted ? (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm preview-followup-btn"
+                        onClick={() => setFollowUpOpen(true)}
+                      >
+                        Ответить на доп. вопросы
+                        <span className="preview-followup-btn__hint">необязательно</span>
+                      </button>
+                    ) : null}
+                    {preview.followUpCompleted ? (
+                      <p className="preview-followup-done text-muted">Ответы на доп. вопросы учтены.</p>
+                    ) : null}
                   </dd>
                 </dl>
               </div>
@@ -461,6 +493,14 @@ export default function HeroShell({ compact = false }) {
         busy={preview.loading}
         onClose={() => setRefineChatOpen(false)}
         onPreviewUpdated={handlePreviewRefined}
+      />
+
+      <HeroFollowUpSheet
+        open={followUpOpen}
+        preview={preview}
+        busy={preview.loading}
+        onClose={() => setFollowUpOpen(false)}
+        onPreviewUpdated={handleFollowUpApplied}
       />
 
       {!compact ? (

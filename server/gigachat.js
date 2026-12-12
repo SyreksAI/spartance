@@ -14,7 +14,9 @@ const SYSTEM_PROMPT = `Ты — Senior Product Manager и системный а�
   "problemFraming":"1–2 предложения: чёткая бизнес-формулировка проблемы для ЛПР",
   "losses":"что теряем в деньгах/времени/рисках (конкретно, с ориентирами)",
   "blindSpots":"о чём заказчик часто не догадывается (скрытый изъян процесса)",
-  "solution":"предлагаемое ИИ-решение",
+  "solution":"одна строка — название предлагаемого ИИ-решения",
+  "solutionDetail":"2–4 предложения: как решение работает, что автоматизирует, интеграции и границы пилота",
+  "followUpQuestions":["2–4 коротких уточняющих вопроса заказчику, строки массива"],
   "effect":"оценка эффекта с цифрами",
   "pilot":"параметры пилота: срок, объём, KPI",
   "tzSummary":"2–3 предложения: эффект, бюджетный ориентир, критерии пилота"
@@ -218,6 +220,14 @@ function normalizeDiagnosis(raw, fallbackProblem) {
     raw?.blindSpots,
     "Часть издержек скрыта в ручных передачах между ролями и не попадает в отчёты."
   );
+  const solutionDetail = fieldToText(
+    raw?.solutionDetail,
+    `${solution} — детали уточняются на пилоте и Discovery.`
+  );
+  let followUpQuestions = raw?.followUpQuestions;
+  if (!Array.isArray(followUpQuestions)) {
+    followUpQuestions = [];
+  }
 
   return {
     problem,
@@ -225,6 +235,8 @@ function normalizeDiagnosis(raw, fallbackProblem) {
     losses,
     blindSpots,
     solution,
+    solutionDetail,
+    followUpQuestions,
     effect,
     pilot,
     tzSummary,
