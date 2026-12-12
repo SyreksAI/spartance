@@ -14,6 +14,7 @@ export const skillOptions = [
 export const initialState = {
   profile: {
     name: "Студия «Север»",
+    city: "Краснодар",
     logo: "",
     description: "Создаём ИИ-ассистентов и автоматизируем обработку заявок. Подключаем решения к CRM и проверяем эффект на пилотах с измеримыми KPI.",
     technologies: ["GigaChat", "Чат-боты", "Автоматизация", "Аналитика"],

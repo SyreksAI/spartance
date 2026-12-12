@@ -33,7 +33,7 @@ function SelectField({ label, name, options, defaultValue }) {
     <div className="field executor-field">
       <label htmlFor={id}>{label}</label>
       <select id={id} className="select" name={name} defaultValue={defaultValue} required>
-        {options.map((option) => <option key={option}>{option}</option>)}
+        {options.map((option) => <option key={option} value={option}>{option === availability[0] ? "Принимает заявки" : option}</option>)}
       </select>
     </div>
   );
@@ -43,14 +43,13 @@ function ProfileFields({ profile }) {
   return (
     <>
       <Field label="Имя или название команды" name="name" defaultValue={profile.name} maxLength={100} required />
+      <Field label="Город работы" name="city" defaultValue={profile.city} maxLength={100} />
       <Field label="Ссылка на фотографию или логотип" name="logo" type="url" defaultValue={profile.logo} />
       <Field label="Специализация" name="description" multiline rows={3} defaultValue={profile.description} maxLength={800} required />
       <Field label="Технологии через запятую" name="technologies" defaultValue={profile.technologies.join(", ")} maxLength={300} />
       <IndustryPicker selected={profile.industries} />
       <div className="executor-form-grid">
         <Field label="Опыт работы" name="experience" defaultValue={profile.experience} maxLength={80} required />
-        <Field label="Стоимость пилота, ₽" name="price" type="number" min="0" max="999999999" step="1" defaultValue={profile.price} required />
-        <Field label="Срок выполнения" name="duration" defaultValue={profile.duration} maxLength={80} required />
         <SelectField label="Доступность" name="availability" options={availability} defaultValue={profile.availability} />
       </div>
     </>
@@ -134,7 +133,7 @@ export default function Editor({ kind, state, onSave, onClose }) {
 
     values.technologies = splitList(values.technologies);
     if (kind === "profile") {
-      const profile = { ...state.profile, ...values, price: Number(values.price), industries: data.getAll("industries") };
+      const profile = { ...state.profile, ...values, industries: data.getAll("industries") };
       onSave({ ...state, profile }, "Профиль обновлён");
     } else {
       if (values.technologies.length === 0) return reject(form.elements.technologies, "Укажите хотя бы одну технологию.");

@@ -1,53 +1,39 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import logo from "../assets/impleo-logo.jpg";
 import Editor, { IndustryPicker } from "./forms.jsx";
 import { availability, initialState, levels, webUrl } from "./data.js";
+import { demoSolutions, Requests, Solutions } from "./Marketplace.jsx";
 import "../css/workspace.css";
 import "./executor.css";
 
-const pages = {
-  home: "Главная",
-  skills: "Профиль и компетенции",
-  tasks: "Подходящие задачи",
-  responses: "Мои отклики",
-  pilots: "Активные пилоты",
-  team: "Наставник и команда",
+const menuPages = {
+  profile: "Мой профиль",
+  solutions: "Мои решения",
+  requests: "Заявки покупателей",
   cases: "Мои кейсы",
-  messages: "Сообщения",
-  notifications: "Уведомления",
-  profile: "Профиль",
 };
 
-const emptyPages = {
-  tasks: ["Подбор задач по навыкам, технологиям и отраслям из профиля.", "Подходящих задач пока нет", "Проверить компетенции", "skills"],
-  responses: ["Статусы откликов на задачи заказчиков.", "Откликов пока нет", "Посмотреть задачи", "tasks"],
-  pilots: ["Согласованные пилоты и их текущие этапы.", "Активных пилотов пока нет", "Посмотреть отклики", "responses"],
-  team: ["Участники команды и наставник для совместных пилотов.", "Команда и наставник пока не указаны"],
-  messages: ["Переписка с заказчиками и участниками команды.", "Сообщений пока нет"],
-  notifications: ["Новые приглашения, изменения по откликам и приёмке пилотов.", "Уведомлений пока нет"],
-};
+const pages = { ...menuPages, skills: "Мои навыки" };
+const parentPages = { skills: "profile" };
 
 const storageKey = "marshrut-ai.executor.v1";
-const currency = new Intl.NumberFormat("ru-RU", {
-  style: "currency",
-  currency: "RUB",
-  maximumFractionDigits: 0,
-});
 
 function readPage() {
   const page = window.location.hash.slice(1);
-  return Object.hasOwn(pages, page) ? page : "home";
+  return Object.hasOwn(pages, page) ? page : "solutions";
 }
 
 function readState() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
-    if (saved?.profile && Array.isArray(saved.skills) && Array.isArray(saved.cases)) return saved;
+    if (saved?.profile && Array.isArray(saved.skills) && Array.isArray(saved.cases)) {
+      return { ...saved, solutions: saved.solutions ?? demoSolutions, profile: { city: initialState.profile.city, ...saved.profile } };
+    }
   } catch {
     // Use the sample workspace if browser storage is unavailable.
   }
-  return initialState;
+  return { ...initialState, solutions: demoSolutions };
 }
 
 function Tags({ values }) {
@@ -87,6 +73,7 @@ function Profile({ state, onEdit }) {
   const confirmedCount = cases.filter((item) => item.confirmed).length;
   const statusTone = ["status-success", "status-warning", ""][availability.indexOf(profile.availability)];
   const profileLogo = webUrl(profile.logo);
+  const rating = profile.rating.toLocaleString("ru-RU");
 
   return (
     <>
@@ -94,27 +81,28 @@ function Profile({ state, onEdit }) {
         <div className="executor-profile-person">
           <TeamAvatar key={profileLogo} name={profile.name} url={profileLogo} />
           <h1>{profile.name}</h1>
+          <div className="executor-profile-meta">
+            <p className="executor-rating" aria-label={`Демо-рейтинг ${rating} из 5`}>
+              <span className="executor-stars" aria-hidden="true">
+                ★★★★★
+                <span style={{ width: `${profile.rating * 20}%` }}>★★★★★</span>
+              </span>
+              <strong>{rating} / 5</strong>
+              <span className="demo-label">Демо</span>
+            </p>
+            <p>{profile.city ? `Город работы: ${profile.city}` : "Город работы не указан"}</p>
+          </div>
+          <button type="button" className="btn btn-primary" onClick={() => onEdit("profile")}>
+            Редактировать профиль
+          </button>
         </div>
         <div className="executor-profile-details">
           <section className="card executor-profile">
             <div className="card-pad executor-identity">
-              <div className="executor-profile-actions">
-                <span className={`status ${statusTone}`}>{profile.availability}</span>
-                <button type="button" className="btn btn-primary" onClick={() => onEdit("profile")}>
-                  Редактировать профиль
-                </button>
-              </div>
+              <span className={`status ${statusTone}`}>{profile.availability === availability[0] ? "Принимает заявки" : profile.availability}</span>
               <p>{profile.description}</p>
             </div>
-            <dl className="executor-stats">
-              <div><dt>Опыт работы</dt><dd>{profile.experience}</dd></div>
-              <div><dt>Стоимость пилота</dt><dd>{currency.format(profile.price)}</dd></div>
-              <div><dt>Срок выполнения</dt><dd>{profile.duration}</dd></div>
-              <div>
-                <dt>Рейтинг <span className="demo-label">Демо</span></dt>
-                <dd>{profile.rating.toLocaleString("ru-RU")} <span className="text-muted">/ 5</span></dd>
-              </div>
-            </dl>
+            <dl className="executor-stats executor-profile-experience"><div><dt>Опыт работы</dt><dd>{profile.experience}</dd></div></dl>
           </section>
           <div className="executor-grid">
             <section className="card card-pad executor-stack">
@@ -127,7 +115,7 @@ function Profile({ state, onEdit }) {
               <div className="executor-section-line">
                 <div>
                   <h2>Навыки</h2>
-                  <a href="#skills">Профиль и компетенции ({skills.length})</a>
+                  <a href="#skills">Мои навыки ({skills.length})</a>
                 </div>
                 <button type="button" className="btn btn-secondary" onClick={() => onEdit("skill")}>Добавить навык</button>
               </div>
@@ -240,46 +228,11 @@ function Cases({ cases, onEdit }) {
   );
 }
 
-function Home({ state }) {
-  const confirmedCount = state.cases.filter((item) => item.confirmed).length;
-
-  return (
-    <>
-      <PageHeading title={pages.home} description={state.profile.name}>
-        <a className="btn btn-primary" href="#tasks">Посмотреть задачи</a>
-      </PageHeading>
-      <div className="executor-grid">
-        <section className="card card-pad executor-stack">
-          <h2>Профиль и компетенции</h2>
-          <p>Навыков в профиле: {state.skills.length}</p>
-          <a href="#skills">Открыть компетенции</a>
-        </section>
-        <section className="card card-pad executor-stack">
-          <h2>Мои кейсы</h2>
-          <p>Подтверждено заказчиком: {confirmedCount} из {state.cases.length}</p>
-          <a href="#cases">Открыть кейсы</a>
-        </section>
-      </div>
-    </>
-  );
-}
-
-function EmptyPage({ page }) {
-  const [description, emptyTitle, linkLabel, linkPage] = emptyPages[page];
-
-  return (
-    <>
-      <PageHeading title={pages[page]} description={description} />
-      <section className="card card-pad executor-stack">
-        <h2>{emptyTitle}</h2>
-        {linkPage && <a href={`#${linkPage}`}>{linkLabel}</a>}
-      </section>
-    </>
-  );
-}
-
 function Workspace() {
   const [page, setPage] = useState(readPage);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef(null);
+  const menuCloseButton = useRef(null);
   const [state, setState] = useState(readState);
   const [editor, setEditor] = useState(null);
   const [message, setMessage] = useState("");
@@ -287,6 +240,7 @@ function Workspace() {
   useEffect(() => {
     function navigate() {
       setPage(readPage());
+      setMenuOpen(false);
       setMessage("");
     }
     window.addEventListener("hashchange", navigate);
@@ -296,6 +250,79 @@ function Workspace() {
   useEffect(() => {
     document.title = `${pages[page]} — Маршрут ИИ`;
   }, [page]);
+
+  function closeMenu() {
+    setMenuOpen(false);
+    menuButton.current?.focus();
+  }
+
+  function openMenu() {
+    setMenuOpen(true);
+  }
+
+  useEffect(() => {
+    if (menuOpen) menuCloseButton.current?.focus();
+  }, [menuOpen]);
+
+  useEffect(() => {
+    const mobile = window.matchMedia("(max-width: 768px)");
+    const direction = menuOpen ? -1 : 1;
+    const minDistance = 52;
+    const maxVerticalDrift = 24;
+    const maxDuration = 650;
+    let gesture = null;
+
+    function start(event) {
+      gesture = null;
+      const touch = event.touches[0];
+      if (!mobile.matches || event.touches.length !== 1) return;
+
+      gesture = { id: touch.identifier, x: touch.clientX, y: touch.clientY, startedAt: event.timeStamp };
+    }
+
+    function move(event) {
+      if (!gesture) return;
+      const touch = event.touches[0];
+      if (event.touches.length !== 1 || touch.identifier !== gesture.id) {
+        gesture = null;
+        return;
+      }
+
+      const dx = (touch.clientX - gesture.x) * direction;
+      const dy = Math.abs(touch.clientY - gesture.y);
+      if (dx < -8 || dy > maxVerticalDrift || (dy > 12 && dy >= dx)) gesture = null;
+    }
+
+    function end(event) {
+      if (!gesture) return;
+      const start = gesture;
+      gesture = null;
+      const touch = Array.from(event.changedTouches).find((item) => item.identifier === start.id);
+      if (!touch || event.touches.length !== 0 || !mobile.matches) return;
+
+      const dx = (touch.clientX - start.x) * direction;
+      const dy = Math.abs(touch.clientY - start.y);
+      if (dx >= minDistance && dy <= maxVerticalDrift && dx >= 2 * dy && event.timeStamp - start.startedAt <= maxDuration) {
+        setMenuOpen(!menuOpen);
+        if (menuOpen) menuButton.current?.focus();
+      }
+    }
+
+    function cancel() {
+      gesture = null;
+    }
+
+    window.addEventListener("touchstart", start, { passive: true });
+    window.addEventListener("touchmove", move, { passive: true });
+    window.addEventListener("touchend", end, { passive: true });
+    window.addEventListener("touchcancel", cancel, { passive: true });
+    return () => {
+      window.removeEventListener("touchstart", start);
+      window.removeEventListener("touchmove", move);
+      window.removeEventListener("touchend", end);
+      window.removeEventListener("touchcancel", cancel);
+    };
+  }, [menuOpen]);
 
   function update(next, confirmation) {
     setState(next);
@@ -309,12 +336,34 @@ function Workspace() {
 
   return (
     <div className="app-shell executor-shell">
-      <aside className="sidebar executor-sidebar">
-        <div className="sidebar-brand"><img className="brand-logo" src={logo} alt="Impleo" /></div>
-        <nav className="sidebar-nav" aria-label="Кабинет исполнителя">
-          <p className="nav-group-label">Кабинет исполнителя</p>
-          {Object.entries(pages).map(([id, title]) => (
-            <a className="nav-link" href={`#${id}`} key={id} aria-current={page === id ? "page" : undefined}>{title}</a>
+      <aside className="sidebar executor-sidebar" onKeyDown={(event) => {
+        if (event.key === "Escape" && menuOpen) {
+          closeMenu();
+        }
+      }}>
+        <div className="sidebar-brand">
+          <img className="brand-logo" src={logo} alt="Impleo" />
+          <button type="button" className="icon-btn executor-menu-toggle" ref={menuButton}
+            aria-label={menuOpen ? "Закрыть меню" : "Открыть меню"}
+            aria-controls="executor-navigation" aria-expanded={menuOpen}
+            onClick={menuOpen ? closeMenu : openMenu}>
+            <span className="executor-menu-icon" aria-hidden="true"><span /><span /><span /></span>
+          </button>
+        </div>
+        <button type="button" className="executor-menu-backdrop" aria-hidden="true" tabIndex={-1}
+          data-open={menuOpen} onClick={closeMenu} />
+        <nav id="executor-navigation" className="sidebar-nav" aria-label="Кабинет продавца" data-open={menuOpen}>
+          <div className="executor-drawer-header">
+            <span>Кабинет продавца</span>
+            <button type="button" className="icon-btn" ref={menuCloseButton}
+              aria-label="Закрыть меню" onClick={closeMenu}>×</button>
+          </div>
+          <p className="nav-group-label">Кабинет продавца</p>
+          {Object.entries(menuPages).map(([id, title]) => (
+            <a className="nav-link" href={`#${id}`} key={id} aria-current={(parentPages[page] ?? page) === id ? "page" : undefined}
+              onClick={() => {
+                if (menuOpen) closeMenu();
+              }}>{title}</a>
           ))}
         </nav>
         <div className="sidebar-footer"><span className="demo-label">Демо-режим</span></div>
@@ -322,13 +371,14 @@ function Workspace() {
       <div className="app-main">
         <header className="app-header">
           <ol className="breadcrumb">
-            <li>Кабинет исполнителя</li>
+            <li>Кабинет продавца</li>
             <li aria-current="page">{pages[page]}</li>
           </ol>
         </header>
         <main className="app-content executor-content">
-          {page === "home" && <Home state={state} />}
-          {Object.hasOwn(emptyPages, page) && <EmptyPage page={page} />}
+          {page === "solutions" && <Solutions solutions={state.solutions}
+            onChange={(solutions, message) => update({ ...state, solutions }, message)} />}
+          {page === "requests" && <Requests />}
           {page === "profile" && <Profile state={state} onEdit={setEditor} />}
           {page === "skills" && <Skills state={state} onEdit={setEditor} onChange={update} />}
           {page === "cases" && <Cases cases={state.cases} onEdit={setEditor} />}
