@@ -1,3 +1,5 @@
+import { useState } from "react";
+import HeroApplicationModal from "./HeroApplicationModal.jsx";
 import { formatSolutionPrice } from "../lib/heroSolutionMatch.js";
 
 function StarRating({ value, label }) {
@@ -41,15 +43,31 @@ function MatchAnalytics({ reason, signals, label = "Почему подобра�
   );
 }
 
-export default function HeroMatchResults({ loading, matches }) {
+function applicationKey(targetType, id) {
+  return `${targetType}:${id}`;
+}
+
+export default function HeroMatchResults({ loading, matches, routeContext }) {
+  const [applyTarget, setApplyTarget] = useState(null);
+  const [submittedKeys, setSubmittedKeys] = useState(() => new Set());
+  const [applyNotice, setApplyNotice] = useState("");
+
+  function openApplication(target) {
+    setApplyNotice("");
+    setApplyTarget(target);
+  }
+
+  function markSubmitted(target) {
+    const key = applicationKey(target.targetType, target.solutionId ?? target.executorId);
+    setSubmittedKeys((current) => new Set(current).add(key));
+    setApplyNotice("Заявка отправлена. Исполнитель увидит её в кабинете.");
+  }
   if (loading) {
     return (
       <section className="hero-match" aria-live="polite" aria-busy="true">
         <header className="hero-match__head">
-          <h2 className="hero-match__title">Подбираем из каталога</h2>
-          <p className="hero-match__lead text-muted">
-            Считаем близость решений и исполнителей к вашему маршруту и ТЗ…
-          </p>
+          <p className="hero-match__kicker">К вашей задаче</p>
+          <h2 className="hero-match__title">Подбираем варианты из каталога</h2>
         </header>
         <ul className="hero-match__grid hero-match__grid--skeleton" aria-hidden="true">
           {[0, 1, 2].map((key) => (
@@ -62,39 +80,19 @@ export default function HeroMatchResults({ loading, matches }) {
 
   if (!matches) return null;
 
-  const { summary, solutions, executors } = matches;
+  const { solutions, executors } = matches;
 
   return (
     <section className="hero-match" aria-label="Подобранные решения и исполнители">
       <header className="hero-match__head">
-        <h2 className="hero-match__title">Варианты из каталога под вашу задачу</h2>
-        <p className="hero-match__lead text-muted">
-          Топ‑3 по близости к проблеме и предложенному решению. Под каждой позицией — краткий разбор, почему она в списке.
-        </p>
+        <p className="hero-match__kicker">К вашей задаче</p>
+        <h2 className="hero-match__title">Варианты из каталога</h2>
       </header>
 
-      {summary ? (
-        <aside className="hero-match-summary" aria-label="Статистика подбора">
-          <p className="hero-match-summary__text">{summary.rationale}</p>
-          <ul className="hero-match-summary__stats">
-            <li>
-              <span className="hero-match-summary__value">{summary.tokenCount}</span>
-              <span className="hero-match-summary__key">признаков из маршрута</span>
-            </li>
-            <li>
-              <span className="hero-match-summary__value">{summary.catalogSolutions}</span>
-              <span className="hero-match-summary__key">решений в выборке</span>
-            </li>
-            <li>
-              <span className="hero-match-summary__value">{summary.topSolutionPercent}%</span>
-              <span className="hero-match-summary__key">лучший метч · решение</span>
-            </li>
-            <li>
-              <span className="hero-match-summary__value">{summary.topExecutorPercent}%</span>
-              <span className="hero-match-summary__key">лучший метч · исполнитель</span>
-            </li>
-          </ul>
-        </aside>
+      {applyNotice ? (
+        <p className="hero-match-apply-notice" role="status">
+          {applyNotice}
+        </p>
       ) : null}
 
       <div className="hero-match__columns">
@@ -134,11 +132,31 @@ export default function HeroMatchResults({ loading, matches }) {
                     </li>
                   ) : null}
                 </ul>
-                <div className="hero-match-card__foot">
+                <div className="hero-match-card__foot hero-match-card__foot--apply">
                   <StarRating value={solution.rating ?? 4.5} label="Оценка решения в каталоге" />
-                  <a className="btn btn-secondary btn-sm hero-match-card__cta" href="marketplace.html">
-                    Подробнее в каталоге
-                  </a>
+                  <div className="hero-match-card__actions">
+                    {submittedKeys.has(applicationKey("solution", solution.id)) ? (
+                      <span className="hero-match-applied">Заявка отправлена</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={() =>
+                          openApplication({
+                            targetType: "solution",
+                            solutionId: solution.id,
+                            displayName: solution.name,
+                            matchPercent: solution.matchPercent,
+                          })
+                        }
+                      >
+                        Подать заявку
+                      </button>
+                    )}
+                    <a className="btn btn-ghost btn-sm" href="marketplace.html">
+                      Каталог
+                    </a>
+                  </div>
                 </div>
               </li>
             ))}
@@ -182,17 +200,45 @@ export default function HeroMatchResults({ loading, matches }) {
                     <span className="hero-match-facts__val">{executor.industries.join(", ")}</span>
                   </li>
                 </ul>
-                <div className="hero-match-card__foot">
+                <div className="hero-match-card__foot hero-match-card__foot--apply">
                   <StarRating value={executor.rating} />
-                  <a className="btn btn-ghost btn-sm hero-match-card__cta" href="app/executors.html">
-                    Профиль в кабинете
-                  </a>
+                  <div className="hero-match-card__actions">
+                    {submittedKeys.has(applicationKey("executor", executor.id)) ? (
+                      <span className="hero-match-applied">Заявка отправлена</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={() =>
+                          openApplication({
+                            targetType: "executor",
+                            executorId: executor.id,
+                            displayName: executor.name,
+                            matchPercent: executor.matchPercent,
+                          })
+                        }
+                      >
+                        Подать заявку
+                      </button>
+                    )}
+                    <a className="btn btn-ghost btn-sm" href="../executor/#requests">
+                      Кабинет
+                    </a>
+                  </div>
                 </div>
               </li>
             ))}
           </ul>
         </div>
       </div>
+
+      <HeroApplicationModal
+        open={Boolean(applyTarget)}
+        target={applyTarget}
+        routeContext={routeContext}
+        onClose={() => setApplyTarget(null)}
+        onSubmitted={markSubmitted}
+      />
     </section>
   );
 }

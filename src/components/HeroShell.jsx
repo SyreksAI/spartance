@@ -477,7 +477,14 @@ export default function HeroShell({ compact = false }) {
       </div>
 
       {matchLoading || matchResults ? (
-        <HeroMatchResults loading={matchLoading} matches={matchResults} />
+        <HeroMatchResults
+          loading={matchLoading}
+          matches={matchResults}
+          routeContext={{
+            problem: preview.problem,
+            solution: preview.solution,
+          }}
+        />
       ) : null}
 
       <TzDocumentModal

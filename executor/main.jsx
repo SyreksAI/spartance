@@ -6,6 +6,7 @@ import Editor from "./forms.jsx";
 import { availability, levels, webUrl } from "./data.js";
 import { Requests, Solutions } from "./Marketplace.jsx";
 import "../css/workspace.css";
+import { api } from "../src/lib/api.js";
 import { useSellerWorkspace } from "./api.js";
 import TeamAvatar from "./TeamAvatar.jsx";
 import { ExecutorSettings } from "./ExecutorSettings.jsx";
@@ -256,6 +257,8 @@ function Workspace() {
   const menuCloseButton = useRef(null);
   const { state, busy, message, reload, update, importLegacy, decide, removeSolution, canImport } = useSellerWorkspace();
   const [editor, setEditor] = useState(null);
+  const [requestAlert, setRequestAlert] = useState("");
+  const newRequestCount = state?.requests?.filter((item) => item.status === "new").length ?? 0;
 
   useEffect(() => {
     function navigate() {
@@ -351,6 +354,40 @@ function Workspace() {
     if (page !== "settings" && (!state || page === "requests")) reload();
   }, [page]);
 
+  useEffect(() => {
+    if (page === "requests") setRequestAlert("");
+  }, [page]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function poll() {
+      try {
+        const { newRequests } = await api("/api/executor/notifications");
+        if (cancelled || typeof newRequests !== "number") return;
+        if (newRequests > 0 && page !== "requests") {
+          setRequestAlert(
+            newRequests === 1
+              ? "Поступила новая заявка от заказчика."
+              : `Новых заявок: ${newRequests}. Откройте раздел «Заявки покупателей».`,
+          );
+        } else if (newRequests === 0) {
+          setRequestAlert("");
+        }
+        if (newRequests > newRequestCount && page !== "requests") {
+          reload();
+        }
+      } catch {
+        // Polling is best-effort in demo mode.
+      }
+    }
+    poll();
+    const timer = window.setInterval(poll, 20000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [page, newRequestCount]);
+
   const settingsLink = (
     <a className="nav-link" href="#settings" aria-current={page === "settings" ? "page" : undefined}
       onClick={() => { if (menuOpen) closeMenu(); }}>Настройки</a>
@@ -385,7 +422,14 @@ function Workspace() {
             <a className="nav-link" href={`#${id}`} key={id} aria-current={(parentPages[page] ?? page) === id ? "page" : undefined}
               onClick={() => {
                 if (menuOpen) closeMenu();
-              }}>{title}</a>
+              }}>
+              <span>{title}</span>
+              {id === "requests" && newRequestCount > 0 ? (
+                <span className="executor-nav-badge" aria-label={`Новых заявок: ${newRequestCount}`}>
+                  {newRequestCount}
+                </span>
+              ) : null}
+            </a>
           ))}
           <div className="executor-drawer-settings">{settingsLink}</div>
         </nav>
@@ -405,6 +449,12 @@ function Workspace() {
           </ol>
         </header>
         <main className="app-content executor-content" aria-busy={busy}>
+          {requestAlert && page !== "requests" ? (
+            <div className="executor-request-alert executor-request-alert--global" role="status">
+              <p>{requestAlert}</p>
+              <a className="btn btn-primary btn-sm" href="#requests">Открыть заявки</a>
+            </div>
+          ) : null}
           {!state && page !== "settings" && (
             <div className="card card-pad executor-stack">
               <h1>{message ? "Данные кабинета недоступны" : "Загрузка кабинета…"}</h1>

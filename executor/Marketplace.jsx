@@ -114,24 +114,50 @@ const requestStatuses = {
   declined: "Отклонена",
 };
 
+const requestKinds = {
+  demo: "Запрос на демо",
+  connection: "Заявка на пилот / подключение",
+};
+
 export function Requests({ requests, onDecision, onRefresh, busy }) {
+  const newCount = requests.filter((item) => item.status === "new").length;
+
   return (
     <>
       <header className="page-heading executor-page-heading">
-        <div><h1>Заявки покупателей</h1><p>Запросы на демонстрацию и подключение готовых решений.</p></div>
+        <div>
+          <h1>Заявки покупателей</h1>
+          <p>Запросы с лендинга, каталога и подбора по маршруту.</p>
+        </div>
         <button type="button" className="btn btn-secondary" disabled={busy} onClick={onRefresh}>Обновить</button>
       </header>
+      {newCount > 0 ? (
+        <div className="executor-request-alert" role="status">
+          {newCount === 1
+            ? "Новая заявка ждёт ответа."
+            : `Новых заявок: ${newCount}. Примите или отклоните их.`}
+        </div>
+      ) : null}
       {requests.length ? (
         <div className="executor-stack">
           {requests.map((request) => (
             <article key={request.id} className="card card-pad executor-stack">
               <header className="executor-case-header">
-                <h2>{request.solutionName}</h2>
-                <span className="status">{requestStatuses[request.status]}</span>
+                <h2>
+                  {request.targetType === "executor" ? request.executorName || request.solutionName : request.solutionName}
+                </h2>
+                <span className={`status ${request.status === "new" ? "status-warning" : ""}`}>
+                  {requestStatuses[request.status]}
+                </span>
               </header>
-              <p>{request.kind === "demo" ? "Запрос на демо" : "Запрос на подключение"}</p>
+              <p>
+                {request.targetType === "executor" ? "Заявка на исполнителя" : "Заявка на решение"}
+                {" · "}
+                {requestKinds[request.kind] ?? request.kind}
+                {request.matchPercent != null ? ` · метч ${request.matchPercent}%` : ""}
+              </p>
               <p>{request.name} · {request.contact}</p>
-              {request.message && <p>{request.message}</p>}
+              {request.message && <p className="executor-request-message">{request.message}</p>}
               {request.status === "new" && (
                 <div className="executor-section-line">
                   <button type="button" className="btn btn-primary" disabled={busy} onClick={() => onDecision(request.id, "accepted")}>Принять</button>

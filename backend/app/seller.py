@@ -138,6 +138,19 @@ class BuyerRequest(Record):
     message: str = Field(default="", max_length=1000)
 
 
+class CatalogApplication(Record):
+    targetType: Literal["solution", "executor"] = "solution"
+    solutionId: Id | None = None
+    executorId: Id | None = None
+    displayName: Name
+    name: Name
+    contact: Name
+    message: str = Field(default="", max_length=1000)
+    matchPercent: int | None = Field(default=None, ge=0, le=100)
+    routeProblem: str = Field(default="", max_length=500)
+    routeSolution: str = Field(default="", max_length=500)
+
+
 class RequestDecision(Record):
     status: Literal["accepted", "declined"]
 
@@ -151,11 +164,21 @@ def init_seller_db() -> None:
     seed = json.loads((_BACKEND_ROOT / "seed.json").read_text(encoding="utf-8"))
     with connect() as db:
         db.execute(schema)
+        migrate_buyer_requests(db)
         db.execute(
             "INSERT INTO seller_workspace (id, data) VALUES (1, %s) ON CONFLICT DO NOTHING",
             (Jsonb(seed),),
         )
         db.commit()
+
+
+def migrate_buyer_requests(db) -> None:
+    db.execute(
+        "ALTER TABLE buyer_requests ADD COLUMN IF NOT EXISTS target_type text NOT NULL DEFAULT 'solution'"
+    )
+    db.execute("ALTER TABLE buyer_requests ADD COLUMN IF NOT EXISTS executor_id text")
+    db.execute("ALTER TABLE buyer_requests ADD COLUMN IF NOT EXISTS executor_name text")
+    db.execute("ALTER TABLE buyer_requests ADD COLUMN IF NOT EXISTS match_percent smallint")
 
 
 def workspace(db, *, lock=False):
@@ -165,8 +188,10 @@ def workspace(db, *, lock=False):
 
 def snapshot(db, row):
     requests = db.execute(
-        """SELECT id, solution_id AS "solutionId", solution_name AS "solutionName", name,
-                  contact, kind, message, status, created_at AS "createdAt"
+        """SELECT id, solution_id AS "solutionId", solution_name AS "solutionName",
+                  target_type AS "targetType", executor_id AS "executorId",
+                  executor_name AS "executorName", match_percent AS "matchPercent",
+                  name, contact, kind, message, status, created_at AS "createdAt"
            FROM buyer_requests ORDER BY created_at DESC, id"""
     ).fetchall()
     return {**row["data"], "revision": row["revision"], "requests": requests}
@@ -254,6 +279,77 @@ def get_catalog():
         return [item for item in workspace(db)["data"]["solutions"] if item["published"]]
 
 
+@router.get("/api/executor/notifications")
+def executor_notifications():
+    with connect() as db:
+        row = db.execute(
+            "SELECT count(*)::int AS count FROM buyer_requests WHERE status = 'new'"
+        ).fetchone()
+        return {"newRequests": row["count"]}
+
+
+def build_application_message(body: CatalogApplication) -> str:
+    lines = []
+    if body.routeProblem:
+        lines.append(f"Задача заказчика: {body.routeProblem}")
+    if body.routeSolution:
+        lines.append(f"Решение в маршруте: {body.routeSolution}")
+    if body.matchPercent is not None:
+        lines.append(f"Метч с подбором: {body.matchPercent}%")
+    if body.message.strip():
+        lines.append(body.message.strip())
+    return "\n".join(lines) or "Заявка с лендинга (подбор каталога)."
+
+
+@router.post("/api/catalog/applications", status_code=201)
+def create_catalog_application(body: CatalogApplication):
+    if body.targetType == "executor":
+        if not body.executorId:
+            raise HTTPException(422, "Укажите исполнителя")
+        solution_id = f"executor:{body.executorId}"
+        solution_name = body.displayName
+        executor_id = body.executorId
+        executor_name = body.displayName
+        target_type = "executor"
+    else:
+        executor_id = None
+        executor_name = None
+        target_type = "solution"
+        solution_id = body.solutionId or "hero-solution"
+        with connect() as db:
+            solutions = workspace(db)["data"]["solutions"]
+            published = next(
+                (item for item in solutions if item["id"] == body.solutionId and item["published"]),
+                None,
+            )
+        solution_name = published["name"] if published else body.displayName
+
+    message = build_application_message(body)
+    request_id = uuid4()
+    with connect() as db:
+        db.execute(
+            """INSERT INTO buyer_requests (
+                 id, solution_id, solution_name, target_type, executor_id, executor_name,
+                 match_percent, name, contact, kind, message
+               ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+            (
+                request_id,
+                solution_id,
+                solution_name,
+                target_type,
+                executor_id,
+                executor_name,
+                body.matchPercent,
+                body.name,
+                body.contact,
+                "connection",
+                message,
+            ),
+        )
+        db.commit()
+    return {"id": request_id, "status": "new"}
+
+
 @router.post("/api/catalog/requests", status_code=201)
 def create_request(body: BuyerRequest):
     with connect() as db:
@@ -263,8 +359,9 @@ def create_request(body: BuyerRequest):
             raise HTTPException(404, "Решение недоступно")
         request_id = uuid4()
         db.execute(
-            """INSERT INTO buyer_requests (id, solution_id, solution_name, name, contact, kind, message)
-               VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+            """INSERT INTO buyer_requests (
+                 id, solution_id, solution_name, target_type, name, contact, kind, message
+               ) VALUES (%s, %s, %s, 'solution', %s, %s, %s, %s)""",
             (request_id, body.solutionId, solution["name"], body.name, body.contact, body.kind, body.message),
         )
         db.commit()
