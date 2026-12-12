@@ -1,9 +1,13 @@
 import "dotenv/config";
 import cors from "cors";
 import express from "express";
+import { getCachedDiagnosis, setCachedDiagnosis } from "./diagnoseCache.js";
 import { diagnoseProblem, pingGigaChat } from "./gigachat.js";
+import { pingRedis } from "./redis.js";
+import { rateLimitDiagnose } from "./rateLimit.js";
 
 const app = express();
+app.set("trust proxy", 1);
 const PORT = Number(process.env.PORT) || 8787;
 const HOST = process.env.HOST || "127.0.0.1";
 
@@ -30,10 +34,21 @@ app.get("/api/health", async (_req, res) => {
       console.warn("[health] GigaChat:", e.message);
     }
   }
-  res.json({ ok: true, gigachat, hasKey });
+
+  let redis = "not_configured";
+  if (process.env.REDIS_URL?.trim()) {
+    try {
+      redis = (await pingRedis()) ? "ok" : "error";
+    } catch (e) {
+      redis = "error";
+      console.warn("[health] Redis:", e.message);
+    }
+  }
+
+  res.json({ ok: true, gigachat, hasKey, redis });
 });
 
-app.post("/api/diagnose", async (req, res) => {
+app.post("/api/diagnose", rateLimitDiagnose(), async (req, res) => {
   if (!process.env.GIGACHAT_AUTH_KEY?.trim()) {
     return res.status(503).json({
       error: "gigachat_not_configured",
@@ -50,7 +65,13 @@ app.post("/api/diagnose", async (req, res) => {
       return res.status(400).json({ error: "problem_too_long" });
     }
 
+    const cached = await getCachedDiagnosis(problem);
+    if (cached) {
+      return res.json(cached);
+    }
+
     const result = await diagnoseProblem(problem);
+    await setCachedDiagnosis(problem, result);
     res.json(result);
   } catch (err) {
     console.error("[/api/diagnose]", err);

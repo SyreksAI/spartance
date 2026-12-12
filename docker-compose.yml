@@ -1,4 +1,21 @@
 services:
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+    expose:
+      - "6379"
+    ports:
+      - "127.0.0.1:6379:6379"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
   api:
     build:
       context: .
@@ -8,8 +25,12 @@ services:
     environment:
       HOST: 0.0.0.0
       PORT: "8787"
+      REDIS_URL: redis://redis:6379
     expose:
       - "8787"
+    depends_on:
+      redis:
+        condition: service_healthy
     restart: unless-stopped
 
   web:
@@ -22,3 +43,6 @@ services:
       api:
         condition: service_started
     restart: unless-stopped
+
+volumes:
+  redis-data:
