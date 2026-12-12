@@ -9,9 +9,10 @@
   height: auto;
 }
 
-.executor-menu-toggle,
+.executor-sidebar .executor-menu-toggle,
 .executor-menu-backdrop,
-.executor-drawer-header {
+.executor-drawer-header,
+.executor-drawer-settings {
   display: none;
 }
 
@@ -69,9 +70,97 @@
   border-radius: 999px;
 }
 
+.executor-section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.executor-edit-pencil {
+  width: 32px;
+  height: 32px;
+  color: var(--accent);
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
+.btn.executor-delete-action {
+  color: #fff;
+  background: var(--error);
+}
+
+.btn.executor-delete-action:hover:not(:disabled) {
+  background: #991b1b;
+}
+
+.btn.executor-delete-icon {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+}
+
+.executor-delete-icon > svg {
+  flex: none;
+}
+
+.executor-solution-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+
+@media (pointer: coarse) {
+  .executor-edit-pencil {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 .executor-profile-person {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.executor-photo-picker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.executor-photo-trigger {
+  position: relative;
+  flex: 0 0 80px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.executor-photo-trigger .executor-avatar {
+  width: 100%;
+  font-size: 1.5rem;
+}
+
+.executor-photo-plus {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  color: white;
+  background: var(--accent);
+  font-size: 1.125rem;
+}
+
+.executor-photo-error {
+  color: var(--error);
 }
 
 .executor-profile-person h1 {
@@ -190,20 +279,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-.executor-grid,
-.executor-skills-layout {
+.executor-grid {
   display: grid;
   gap: var(--space-4);
-}
-
-.executor-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-top: var(--space-4);
-}
-
-.executor-skills-layout {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 240px);
-  align-items: start;
 }
 
 .executor-stack {
@@ -373,6 +453,28 @@
   color: var(--text);
 }
 
+.executor-dialog .executor-field:has(> select:is([name="skillChoice"], [name="level"])) {
+  position: relative;
+}
+
+.executor-dialog select:is([name="skillChoice"], [name="level"]) {
+  appearance: none;
+  padding-inline-end: 36px;
+}
+
+.executor-dialog .executor-field:has(> select:is([name="skillChoice"], [name="level"]))::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 19px;
+  bottom: calc(var(--input-h) / 2 - 2px);
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
 .executor-field textarea {
   height: auto;
   min-height: var(--input-h);
@@ -402,10 +504,6 @@
   accent-color: var(--accent);
 }
 
-.executor-industry-card .executor-options {
-  flex-direction: column;
-}
-
 @media (max-width: 960px) {
   .executor-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -420,14 +518,16 @@
     border-inline-start: 0;
   }
 
-  .executor-grid,
-  .executor-skills-layout {
+  .executor-grid {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 768px) {
   .executor-shell .executor-sidebar {
+    visibility: visible;
+    transform: none;
+    transition: none;
     position: static;
     display: flex;
     width: auto;
@@ -531,6 +631,13 @@
     width: 44px;
     height: 44px;
     font-size: 24px;
+  }
+
+  .executor-drawer-settings {
+    display: block;
+    margin-top: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--border);
   }
 
   @media (prefers-reduced-motion: reduce) {

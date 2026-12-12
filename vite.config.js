@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import { existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const htmlDirs = ["./", "./app/", "./executor/"].filter((directory) =>
+const htmlDirs = ["./", "./app/", "./executor/", "./style-reference/"].filter((directory) =>
   existsSync(fileURLToPath(new URL(directory, import.meta.url))),
 );
 
@@ -25,24 +25,22 @@ export default defineConfig({
       input: pages,
     },
   },
+  preview: {
+    proxy: {
+      "/api/diagnose": { target: "http://127.0.0.1:8787", changeOrigin: true },
+      "/api/health": { target: "http://127.0.0.1:8787", changeOrigin: true },
+      "/api": { target: "http://127.0.0.1:8000", changeOrigin: true },
+    },
+  },
   server: {
     port: 5173,
     strictPort: false,
     open: "/",
     host: true,
     proxy: {
-      "/api/diagnose": {
-        target: "http://127.0.0.1:8787",
-        changeOrigin: true,
-      },
-      "/api/health": {
-        target: "http://127.0.0.1:8787",
-        changeOrigin: true,
-      },
-      "/api": {
-        target: "http://127.0.0.1:8000",
-        changeOrigin: true,
-      },
+      "/api/diagnose": { target: "http://127.0.0.1:8787", changeOrigin: true },
+      "/api/health": { target: "http://127.0.0.1:8787", changeOrigin: true },
+      "/api": { target: "http://127.0.0.1:8000", changeOrigin: true },
     },
   },
 });

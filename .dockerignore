@@ -11,5 +11,6 @@ Thumbs.db
 .cursor
 agent-transcripts
 terminals
-README.md
-docs
+.venv
+__pycache__
+*.py[cod]

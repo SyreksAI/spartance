@@ -57,7 +57,7 @@ Shell: `css/workspace.css` — Sidebar (232px), Header (56px), breadcrumbs, KPI 
 
 ## UX
 
-- Интерактив: stepper, sidebar mobile, переключение вида каталога (`js/ui.js`).
+- Интерактив: мобильная навигация, меню задач и переключение вида каталога в React (`src/pages/app/`).
 - Состояния: hover/focus/disabled в CSS, `:focus-visible`.
 - Логин ведёт в демо-кабинет (явно указано на форме).
 

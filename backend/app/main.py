@@ -8,6 +8,7 @@ from .config import get_settings
 from .db import Base, close_connections, engine
 from .marketplace import init_marketplace_db, router as marketplace_router
 from .routes import router
+from .seller import init_seller_db, router as seller_router
 
 
 @asynccontextmanager
@@ -18,6 +19,7 @@ async def lifespan(_: FastAPI):
             text("ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(32) NOT NULL DEFAULT 'customer'")
         )
     init_marketplace_db()
+    init_seller_db()
     yield
     await close_connections()
 
@@ -33,3 +35,4 @@ app.add_middleware(
 )
 app.include_router(router)
 app.include_router(marketplace_router, prefix="/api")
+app.include_router(seller_router)

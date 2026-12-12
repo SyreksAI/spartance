@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import logo from "../assets/impleo-logo.jpg";
-import Editor, { IndustryPicker } from "./forms.jsx";
-import { availability, initialState, levels, webUrl } from "./data.js";
-import { demoSolutions, Requests, Solutions } from "./Marketplace.jsx";
+import Editor from "./forms.jsx";
+import { availability, levels, webUrl } from "./data.js";
+import { Requests, Solutions } from "./Marketplace.jsx";
 import "../css/workspace.css";
+import { useSellerWorkspace } from "./api.js";
+import TeamAvatar from "./TeamAvatar.jsx";
 import "./executor.css";
 
 const menuPages = {
@@ -14,10 +16,9 @@ const menuPages = {
   cases: "Мои кейсы",
 };
 
-const pages = { ...menuPages, skills: "Мои навыки" };
+const pages = { ...menuPages, skills: "Мои навыки", settings: "Настройки" };
 const parentPages = { skills: "profile" };
 
-const storageKey = "marshrut-ai.executor.v1";
 const authStorageKey = "marshrut_auth";
 
 function readPlatformAuth() {
@@ -31,18 +32,6 @@ function readPlatformAuth() {
 function readPage() {
   const page = window.location.hash.slice(1);
   return Object.hasOwn(pages, page) ? page : "solutions";
-}
-
-function readState() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey));
-    if (saved?.profile && Array.isArray(saved.skills) && Array.isArray(saved.cases)) {
-      return { ...saved, solutions: saved.solutions ?? demoSolutions, profile: { city: initialState.profile.city, ...saved.profile } };
-    }
-  } catch {
-    // Use the sample workspace if browser storage is unavailable.
-  }
-  return { ...initialState, solutions: demoSolutions };
 }
 
 function ExecutorAuthFooter() {
@@ -88,29 +77,18 @@ function PageHeading({ title, description, children }) {
   );
 }
 
-function TeamAvatar({ name, url }) {
-  const [failed, setFailed] = useState(false);
-  const initials = name.trim().split(/\s+/).slice(0, 2)
-    .map((part) => part.replace(/^[«"“]+/, "").slice(0, 1)).join("").toUpperCase();
-  return (
-    <div className="executor-avatar" aria-hidden="true">
-      {url && !failed ? <img src={url} alt="" onError={() => setFailed(true)} /> : initials}
-    </div>
-  );
-}
-
 function Profile({ state, onEdit }) {
   const { profile, skills, cases } = state;
   const confirmedCount = cases.filter((item) => item.confirmed).length;
   const statusTone = ["status-success", "status-warning", ""][availability.indexOf(profile.availability)];
-  const profileLogo = webUrl(profile.logo);
+  const externalUrl = webUrl(profile.externalUrl);
   const rating = profile.rating.toLocaleString("ru-RU");
 
   return (
     <>
       <div className="executor-profile-layout">
         <div className="executor-profile-person">
-          <TeamAvatar key={profileLogo} name={profile.name} url={profileLogo} />
+          <TeamAvatar name={profile.name} photo={profile.logo} />
           <h1>{profile.name}</h1>
           <div className="executor-profile-meta">
             <p className="executor-rating" aria-label={`Демо-рейтинг ${rating} из 5`}>
@@ -122,6 +100,9 @@ function Profile({ state, onEdit }) {
               <span className="demo-label">Демо</span>
             </p>
             <p>{profile.city ? `Город работы: ${profile.city}` : "Город работы не указан"}</p>
+            {externalUrl && (
+              <a href={externalUrl} target="_blank" rel="noopener noreferrer">{new URL(externalUrl).hostname} ↗</a>
+            )}
           </div>
           <button type="button" className="btn btn-primary" onClick={() => onEdit("profile")}>
             Редактировать профиль
@@ -137,9 +118,17 @@ function Profile({ state, onEdit }) {
           </section>
           <div className="executor-grid">
             <section className="card card-pad executor-stack">
-              <h2>Технологии</h2>
+              <div className="executor-section-title">
+                <h2>Технологии</h2>
+                <button type="button" className="icon-btn executor-edit-pencil" aria-label="Редактировать технологии"
+                  title="Редактировать технологии" onClick={() => onEdit("technologies")}>✎</button>
+              </div>
               <Tags values={profile.technologies} />
-              <h2>Отрасли</h2>
+              <div className="executor-section-title">
+                <h2>Отрасли</h2>
+                <button type="button" className="icon-btn executor-edit-pencil" aria-label="Редактировать отрасли"
+                  title="Редактировать отрасли" onClick={() => onEdit("industries")}>✎</button>
+              </div>
               <Tags values={profile.industries} />
             </section>
             <section className="card card-pad executor-stack">
@@ -167,12 +156,6 @@ function Profile({ state, onEdit }) {
 }
 
 function Skills({ state, onEdit, onChange }) {
-  function saveIndustries(event) {
-    event.preventDefault();
-    const industries = new FormData(event.currentTarget).getAll("industries");
-    onChange({ ...state, profile: { ...state.profile, industries } }, "Отрасли сохранены");
-  }
-
   function setLevel(name, level) {
     const skills = state.skills.map((skill) => skill.name === name ? { ...skill, level } : skill);
     onChange({ ...state, skills }, "Уровень навыка обновлён");
@@ -188,30 +171,24 @@ function Skills({ state, onEdit, onChange }) {
       <PageHeading title={pages.skills} description="Укажите, какие задачи вы готовы взять и на каком уровне владеете навыками.">
         <button type="button" className="btn btn-primary" onClick={() => onEdit("skill")}>Добавить навык</button>
       </PageHeading>
-      <div className="executor-skills-layout">
-        <section className="card card-pad executor-stack">
-          <h2>Компетенции</h2>
-          {state.skills.length ? (
-            <ul className="executor-skill-list">
-              {state.skills.map(({ name, level }) => (
-                <li className="executor-skill" key={name}>
-                  <strong>{name}</strong>
-                  <select className="select" value={level} aria-label={`Уровень навыка «${name}»`}
-                    onChange={(event) => setLevel(name, event.target.value)}>
-                    {levels.map((value) => <option key={value}>{value}</option>)}
-                  </select>
-                  <button type="button" className="btn btn-ghost" aria-label={`Удалить навык «${name}»`}
-                    onClick={() => removeSkill(name)}>Удалить</button>
-                </li>
-              ))}
-            </ul>
-          ) : <p>Добавьте первый навык, чтобы заполнить профиль.</p>}
-        </section>
-        <form className="card card-pad executor-stack executor-industry-card" onSubmit={saveIndustries}>
-          <IndustryPicker selected={state.profile.industries} />
-          <button className="btn btn-secondary">Сохранить отрасли</button>
-        </form>
-      </div>
+      <section className="card card-pad executor-stack">
+        <h2>Компетенции</h2>
+        {state.skills.length ? (
+          <ul className="executor-skill-list">
+            {state.skills.map(({ name, level }) => (
+              <li className="executor-skill" key={name}>
+                <strong>{name}</strong>
+                <select className="select" value={level} aria-label={`Уровень навыка «${name}»`}
+                  onChange={(event) => setLevel(name, event.target.value)}>
+                  {levels.map((value) => <option key={value}>{value}</option>)}
+                </select>
+                <button type="button" className="btn btn-ghost" aria-label={`Удалить навык «${name}»`}
+                  onClick={() => removeSkill(name)}>Удалить</button>
+              </li>
+            ))}
+          </ul>
+        ) : <p>Добавьте первый навык, чтобы заполнить профиль.</p>}
+      </section>
     </>
   );
 }
@@ -264,15 +241,13 @@ function Workspace() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef(null);
   const menuCloseButton = useRef(null);
-  const [state, setState] = useState(readState);
+  const { state, busy, message, reload, update, importLegacy, decide, removeSolution, canImport } = useSellerWorkspace();
   const [editor, setEditor] = useState(null);
-  const [message, setMessage] = useState("");
 
   useEffect(() => {
     function navigate() {
       setPage(readPage());
       setMenuOpen(false);
-      setMessage("");
     }
     window.addEventListener("hashchange", navigate);
     return () => window.removeEventListener("hashchange", navigate);
@@ -355,15 +330,14 @@ function Workspace() {
     };
   }, [menuOpen]);
 
-  function update(next, confirmation) {
-    setState(next);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-      setMessage(confirmation);
-    } catch {
-      setMessage("Изменения действуют до обновления страницы. Хранилище браузера недоступно.");
-    }
-  }
+  useEffect(() => {
+    if (page !== "settings" && (!state || page === "requests")) reload();
+  }, [page]);
+
+  const settingsLink = (
+    <a className="nav-link" href="#settings" aria-current={page === "settings" ? "page" : undefined}
+      onClick={() => { if (menuOpen) closeMenu(); }}>Настройки</a>
+  );
 
   return (
     <div className="app-shell executor-shell">
@@ -396,6 +370,7 @@ function Workspace() {
                 if (menuOpen) closeMenu();
               }}>{title}</a>
           ))}
+          <div className="executor-drawer-settings">{settingsLink}</div>
         </nav>
         <ExecutorAuthFooter />
       </aside>
@@ -406,19 +381,35 @@ function Workspace() {
             <li aria-current="page">{pages[page]}</li>
           </ol>
         </header>
-        <main className="app-content executor-content">
-          {page === "solutions" && <Solutions solutions={state.solutions}
+        <main className="app-content executor-content" aria-busy={busy}>
+          {!state && page !== "settings" && (
+            <div className="card card-pad executor-stack">
+              <h1>{message ? "Данные кабинета недоступны" : "Загрузка кабинета…"}</h1>
+              {message && !busy && <button type="button" className="btn btn-secondary" onClick={reload}>Повторить загрузку</button>}
+            </div>
+          )}
+          {canImport && page !== "settings" && (
+            <button type="button" className="btn btn-secondary" disabled={busy} onClick={importLegacy}>Импортировать данные из браузера</button>
+          )}
+          {state && page === "solutions" && <Solutions solutions={state.solutions} busy={busy} onDelete={removeSolution}
             onChange={(solutions, message) => update({ ...state, solutions }, message)} />}
-          {page === "requests" && <Requests />}
-          {page === "profile" && <Profile state={state} onEdit={setEditor} />}
-          {page === "skills" && <Skills state={state} onEdit={setEditor} onChange={update} />}
-          {page === "cases" && <Cases cases={state.cases} onEdit={setEditor} />}
-          <div className="executor-feedback" role="status">{message}</div>
+          {state && page === "requests" && <Requests requests={state.requests} busy={busy} onDecision={decide} onRefresh={reload} />}
+          {state && page === "profile" && <Profile state={state} onEdit={setEditor} />}
+          {state && page === "skills" && <Skills state={state} onEdit={setEditor} onChange={update} />}
+          {state && page === "cases" && <Cases cases={state.cases} onEdit={setEditor} />}
+          {page === "settings" && (
+            <>
+              <PageHeading title="Настройки" />
+              <div className="card card-pad">
+                <a className="btn btn-secondary" href="../index.html">Выйти из аккаунта</a>
+              </div>
+            </>
+          )}
+          {page !== "settings" && <div className="executor-feedback" role="status">{message}</div>}
         </main>
       </div>
-      {editor && <Editor kind={editor} state={state} onClose={() => setEditor(null)} onSave={(next, confirmation) => {
-        update(next, confirmation);
-        setEditor(null);
+      {editor && <Editor kind={editor} state={state} onClose={() => setEditor(null)} busy={busy} message={message} onSave={async (next, confirmation) => {
+        if (await update(next, confirmation)) setEditor(null);
       }} />}
     </div>
   );

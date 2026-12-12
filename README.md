@@ -84,8 +84,9 @@ npm run docker:up
 
 ```
 css/           design-system, marketing, workspace
-js/ui.js       stepper, sidebar, view toggle
-app/           SaaS workspace
+src/pages/     React-страницы лендинга, кабинета заказчика и справочника стилей
+app/           HTML-точки входа кабинета заказчика
+executor/      React-кабинет продавца
 docs/STYLE-GUIDE.md
 style-reference/   галерея компонентов
 ```
@@ -95,3 +96,16 @@ style-reference/   галерея компонентов
 ## Хакатон-кейс
 
 Сохранена логика воронки: диагностика → ТЗ/расчёт → тандем/песочница/эскроу → KPI. См. `how-it-works.html`.
+
+## Кабинет продавца и PostgreSQL
+
+Кабинет исполнителя (`/executor/`) хранит профиль, навыки, решения, кейсы и заявки
+покупателей в PostgreSQL (`seller_workspace`, `backend/schema.sql`). При старте
+`backend` в Docker таблицы создаются автоматически и подставляется демо-продавец.
+
+Публичные опубликованные решения: `GET /api/catalog/solutions`. Заявки:
+`POST /api/catalog/requests` → вкладка «Заявки покупателей». Старый профиль из
+`localStorage` можно импортировать кнопкой в кабинете, пока серверные данные не менялись.
+
+Страницы кабинета заказчика в `app/*.html` монтируют React из `src/pages/app/`.
+Справочник UI: `/style-reference/`.
