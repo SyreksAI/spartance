@@ -46,15 +46,43 @@ const scenarios = [
   },
 ];
 
+function offlineTzMarkdown({ problem, solution, effect, pilot }) {
+  return `# Техническое задание: пилот внедрения ИИ
+
+## 1. Общая информация
+- **Бизнес-контекст:** ${problem}
+- **Ключевые бизнес-цели (KPI):** подтвердить на Discovery
+- **Роли:** заказчик, владелец процесса, исполнитель пилота
+
+## 2. Функциональные требования
+### ИИ-сценарий
+- **User Story:** Как владелец процесса, я хочу внедрить «${solution}», чтобы получить измеримый эффект.
+- **Критерии приёмки:** Дано пилот в песочнице, Когда истёк срок, Тогда KPI зафиксированы в отчёте.
+
+## 5. Предварительная оценка
+| Этап | Задачи | Длительность | Команда | Бюджет (руб.) |
+|---|---|---|---|---|
+| Пилот | ${pilot} | см. пилот | Тандем | уточнить |
+**Итого:** ориентир эффекта — ${effect}`;
+}
+
+function withTzDraft(base) {
+  return {
+    ...base,
+    tzSummary: `${base.effect} · бюджет пилота уточняется на согласовании ТЗ`,
+    tzMarkdown: offlineTzMarkdown(base),
+  };
+}
+
 export function analyzeProblem(text) {
   const trimmed = text.trim();
   const t = trimmed.toLowerCase();
   const scenario = scenarios.find((s) => s.match(t));
-  if (scenario) return scenario.build(trimmed);
-  return {
+  if (scenario) return withTzDraft(scenario.build(trimmed));
+  return withTzDraft({
     problem: trimmed,
     solution: "Пилотный сценарий автоматизации с ИИ под ваш процесс (уточнение на шаге 2)",
     effect: "Ориентир эффекта после уточнения данных · демо-оценка",
     pilot: "14 дней · согласованный KPI · масштаб по результатам пилота",
-  };
+  });
 }

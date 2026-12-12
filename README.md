@@ -8,8 +8,31 @@
 
 ```bash
 npm install
-npm run dev
+cp .env.example .env   # вставьте GIGACHAT_AUTH_KEY из developers.sber.ru
+npm run dev            # API :8787 + Vite :5173
 ```
+
+Бэкенд: `POST /api/diagnose` с телом `{ "problem": "..." }` → GigaChat (`OAuth` + `POST /v1/chat/completions`). Ключ только в `.env`, не в репозитории.
+
+Проверка: `curl http://127.0.0.1:8787/api/health`
+
+## Docker
+
+Нужен файл `.env` с `GIGACHAT_AUTH_KEY` (см. `.env.example`).
+
+На Windows Docker Desktop часто **не собирает проект в папке с кириллицей** в пути. Используйте обёртку — она зеркалит проект в `C:\marshrut-ii` и поднимает compose:
+
+```bash
+npm run docker:up
+```
+
+Откройте **http://127.0.0.1:8090** — nginx отдаёт фронт и проксирует `/api` на сервис `api`. Порт: `WEB_PORT` (по умолчанию **8090**).
+
+На многих машинах **localhost:8080** занят WSL/другим проектом (Elara): браузер идёт на IPv6 `::1` и показывает чужой сайт. Используйте **127.0.0.1:8090** или остановите сервис на 8080 в WSL.
+
+Остановка: `npm run docker:down`
+
+Прямой `docker compose up` из ASCII-пути (без кириллицы) тоже работает.
 
 Сборка: `npm run build` → папка `dist/`. Просмотр сборки: `npm run preview`.
 

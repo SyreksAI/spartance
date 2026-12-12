@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { analyzeProblem } from "../lib/analyzeProblem.js";
+import { diagnoseViaApi } from "../lib/diagnoseApi.js";
+import TzDocumentModal from "./TzDocumentModal.jsx";
 
 const initialPreview = {
   ready: false,
@@ -10,6 +12,8 @@ const initialPreview = {
   stage: "Этап 1 из 4 · введите проблему и нажмите «Обработать»",
   problem: "—",
   solution: "—",
+  tzSummary: "—",
+  tzMarkdown: "",
   effect: "—",
   pilot: "—",
   statusNode: <span className="status">Не обработано</span>,
@@ -28,8 +32,9 @@ export default function HeroShell({ compact = false }) {
   const [inputError, setInputError] = useState(false);
   const [preview, setPreview] = useState(initialPreview);
   const [activeQuick, setActiveQuick] = useState(null);
+  const [tzOpen, setTzOpen] = useState(false);
 
-  function runProcess(value) {
+  async function runProcess(value) {
     if (preview.loading) return;
     const trimmed = value.trim();
     if (!trimmed) {
@@ -37,28 +42,43 @@ export default function HeroShell({ compact = false }) {
       return;
     }
     setInputError(false);
+    setTzOpen(false);
     setPreview((p) => ({
       ...p,
       loading: true,
-      statusNode: <span className="status status-info">Обработка…</span>,
+      statusNode: <span className="status status-info">GigaChat · обработка…</span>,
     }));
 
-    window.setTimeout(() => {
-      const data = analyzeProblem(trimmed);
-      setPreview({
-        ready: true,
-        loading: false,
-        title: `Рабочее пространство · Диагностика #D-${String(Math.floor(2800 + Math.random() * 200))}`,
-        badge: { text: "В работе", className: "status status-info" },
-        progress: "50%",
-        stage: "Этап 2 из 4 · черновик сформирован (демо)",
-        problem: data.problem,
-        solution: data.solution,
-        effect: data.effect,
-        pilot: data.pilot,
-        statusNode: <span className="status status-warning">Ожидает согласования ТЗ</span>,
-      });
-    }, 650);
+    let data;
+    let fromGiga = false;
+    try {
+      data = await diagnoseViaApi(trimmed);
+      fromGiga = data?.source === "gigachat";
+    } catch {
+      data = analyzeProblem(trimmed);
+    }
+
+    setPreview({
+      ready: true,
+      loading: false,
+      title: `Рабочее пространство · Диагностика #D-${String(Math.floor(2800 + Math.random() * 200))}`,
+      badge: { text: "В работе", className: "status status-info" },
+      progress: "62%",
+      stage: fromGiga
+        ? "Этап 2 из 4 · ТЗ и расчёт · GigaChat"
+        : "Этап 2 из 4 · черновик (офлайн, API недоступен)",
+      problem: data.problem,
+      solution: data.solution,
+      tzSummary: data.tzSummary ?? data.effect,
+      tzMarkdown: data.tzMarkdown ?? "",
+      effect: data.effect,
+      pilot: data.pilot,
+      statusNode: (
+        <span className={`status ${fromGiga ? "status-warning" : "status-info"}`}>
+          {fromGiga ? "Ожидает согласования ТЗ" : "Демо-шаблон · проверьте бэкенд"}
+        </span>
+      ),
+    });
   }
 
   function handleSubmit(e) {
@@ -177,6 +197,28 @@ export default function HeroShell({ compact = false }) {
                   {preview.solution}
                 </dd>
               </dl>
+              <dl className="preview-row preview-row--tz">
+                <dt>ТЗ и расчёт</dt>
+                <dd id="outTz" className={placeholderClass(preview.tzSummary)}>
+                  <span className="preview-tz-summary">{preview.tzSummary}</span>
+                  {preview.ready ? (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm preview-tz-expand"
+                      disabled={!preview.tzMarkdown}
+                      aria-expanded={tzOpen}
+                      aria-haspopup="dialog"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (preview.tzMarkdown) setTzOpen(true);
+                      }}
+                    >
+                      {tzOpen ? "ТЗ открыто" : preview.tzMarkdown ? "Развернуть ТЗ" : "ТЗ формируется…"}
+                    </button>
+                  ) : null}
+                </dd>
+              </dl>
               <dl className="preview-row">
                 <dt>Эффект (оценка)</dt>
                 <dd id="outEffect" className={placeholderClass(preview.effect)}>
@@ -197,6 +239,13 @@ export default function HeroShell({ compact = false }) {
           </figure>
         </div>
       </div>
+
+      <TzDocumentModal
+        open={tzOpen}
+        title="Техническое задание на пилот"
+        markdown={preview.tzMarkdown}
+        onClose={() => setTzOpen(false)}
+      />
     </>
   );
 }

@@ -3,16 +3,25 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "concurrently -k -n api,web -c blue,green \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:web": "vite",
+    "dev:api": "node server/index.js",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "docker:up": "powershell -NoProfile -ExecutionPolicy Bypass -File docker/docker-up.ps1",
+    "docker:down": "docker compose -p marshrut-ii -f C:/marshrut-ii/docker-compose.yml down"
   },
   "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "undici": "^7.16.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^5.1.0",
+    "concurrently": "^9.2.1",
     "vite": "^7.2.0"
   }
 }

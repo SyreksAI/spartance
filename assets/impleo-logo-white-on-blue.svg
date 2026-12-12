@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="128" viewBox="0 0 480 128" fill="none" role="img" aria-label="impleo">
+  <rect width="480" height="128" rx="20" fill="#2563EB"/>
+  <g transform="translate(36 28)">
+    <path d="M6.8 16.2 25.4 11.6 31.6 43.4 13 48 6.8 16.2Z" fill="#FFFFFF" fill-opacity="0.55"/>
+    <path d="M11.2 7.4 29.6 3.2 35.2 27.6 16.8 31.8 11.2 7.4Z" fill="#FFFFFF"/>
+  </g>
+  <text
+    x="118"
+    y="82"
+    fill="#FFFFFF"
+    font-family="Inter, system-ui, -apple-system, Segoe UI, sans-serif"
+    font-size="46"
+    font-weight="700"
+    letter-spacing="-0.02em"
+  >impleo</text>
+  <circle cx="318" cy="76" r="7" fill="#FFFFFF"/>
+</svg>
