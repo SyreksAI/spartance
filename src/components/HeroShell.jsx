@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { analyzeProblem } from "../lib/analyzeProblem.js";
 import { diagnoseViaApi } from "../lib/diagnoseApi.js";
 import HeroMatchResults from "./HeroMatchResults.jsx";
+import HeroRefineChat from "./HeroRefineChat.jsx";
 import TzDocumentModal from "./TzDocumentModal.jsx";
 import ProblemDiscoverySurvey from "./ProblemDiscoverySurvey.jsx";
 import { fetchHeroMatches } from "../lib/heroSolutionMatch.js";
@@ -82,6 +83,7 @@ export default function HeroShell({ compact = false }) {
   });
   const [matchLoading, setMatchLoading] = useState(false);
   const [matchResults, setMatchResults] = useState(null);
+  const [refineChatOpen, setRefineChatOpen] = useState(false);
 
   useEffect(() => {
     if (!matchResults || matchLoading) return;
@@ -125,25 +127,44 @@ export default function HeroShell({ compact = false }) {
       data = analyzeProblem(trimmed);
     }
 
+    applyDiagnosisToPreview(data, { fromSurvey, fromGiga });
+  }
+
+  function applyDiagnosisToPreview(data, { fromSurvey = false, fromGiga = false, refined = false } = {}) {
     setPreview({
       ready: true,
       loading: false,
-      title: `Рабочее пространство · Диагностика #D-${String(Math.floor(2800 + Math.random() * 200))}`,
-      badge: { text: "В работе", className: "status status-info" },
-      progress: "62%",
-      stage: fromSurvey
-        ? fromGiga
-          ? "Этап 2 из 4 · по результатам опроса · GigaChat"
-          : "Этап 2 из 4 · по результатам опроса (офлайн)"
-        : fromGiga
-          ? "Этап 2 из 4 · ТЗ и расчёт · GigaChat"
-          : "Этап 2 из 4 · черновик (офлайн, API недоступен)",
+      title: refined
+        ? `Рабочее пространство · Уточнение #D-${String(Math.floor(2800 + Math.random() * 200))}`
+        : `Рабочее пространство · Диагностика #D-${String(Math.floor(2800 + Math.random() * 200))}`,
+      badge: refined
+        ? { text: "Уточнено", className: "status status-info" }
+        : { text: "В работе", className: "status status-info" },
+      progress: refined ? "68%" : "62%",
+      stage: refined
+        ? "Этап 2 из 4 · уточнение маршрута с ИИ"
+        : fromSurvey
+          ? fromGiga
+            ? "Этап 2 из 4 · по результатам опроса · GigaChat"
+            : "Этап 2 из 4 · по результатам опроса (офлайн)"
+          : fromGiga
+            ? "Этап 2 из 4 · ТЗ и расчёт · GigaChat"
+            : "Этап 2 из 4 · черновик (офлайн, API недоступен)",
       problem: data.problem,
       solution: data.solution,
       tzSummary: data.tzSummary ?? data.effect,
       tzMarkdown: data.tzMarkdown ?? "",
       effect: data.effect,
       pilot: data.pilot,
+    });
+  }
+
+  function handlePreviewRefined(data) {
+    setMatchResults(null);
+    setTzOpen(false);
+    applyDiagnosisToPreview(data, {
+      fromGiga: data.source === "gigachat",
+      refined: true,
     });
   }
 
@@ -320,9 +341,22 @@ export default function HeroShell({ compact = false }) {
           >
             <div className="preview-toolbar">
               <span id="previewTitle">{preview.title}</span>
-              <span className={preview.badge.className} id="previewStatusBadge">
-                {preview.badge.text}
-              </span>
+              <div className="preview-toolbar__actions">
+                {tzReady ? (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm preview-chat-trigger"
+                    aria-expanded={refineChatOpen}
+                    onClick={() => setRefineChatOpen(true)}
+                  >
+                    <span className="preview-chat-trigger__icon" aria-hidden="true">💬</span>
+                    Чат с ИИ
+                  </button>
+                ) : null}
+                <span className={preview.badge.className} id="previewStatusBadge">
+                  {preview.badge.text}
+                </span>
+              </div>
             </div>
             <figcaption className="visually-hidden">Структурированный результат диагностики</figcaption>
             <div className="preview-body">
@@ -411,6 +445,14 @@ export default function HeroShell({ compact = false }) {
         title="Техническое задание на пилот"
         markdown={preview.tzMarkdown}
         onClose={() => setTzOpen(false)}
+      />
+
+      <HeroRefineChat
+        open={refineChatOpen}
+        preview={preview}
+        busy={preview.loading}
+        onClose={() => setRefineChatOpen(false)}
+        onPreviewUpdated={handlePreviewRefined}
       />
 
       {!compact ? (
