@@ -5,6 +5,7 @@ import PageDotField from "./components/PageDotField.jsx";
 import CapabilitiesConstellation from "./components/CapabilitiesConstellation.jsx";
 import CatalogDirections from "./components/CatalogDirections.jsx";
 import ImplementationJourney from "./components/ImplementationJourney.jsx";
+import MarketplaceApp from "./components/MarketplaceApp.jsx";
 
 const dotRoot = document.getElementById("page-dot-root");
 if (dotRoot) {
@@ -47,6 +48,15 @@ if (rootEl) {
   createRoot(rootEl).render(
     <StrictMode>
       <HeroShell />
+    </StrictMode>
+  );
+}
+
+const marketplaceRoot = document.getElementById("marketplace-root");
+if (marketplaceRoot) {
+  createRoot(marketplaceRoot).render(
+    <StrictMode>
+      <MarketplaceApp />
     </StrictMode>
   );
 }

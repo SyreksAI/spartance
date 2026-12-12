@@ -6,6 +6,7 @@ from sqlalchemy import text
 
 from .config import get_settings
 from .db import Base, close_connections, engine
+from .marketplace import init_marketplace_db, router as marketplace_router
 from .routes import router
 
 
@@ -16,6 +17,7 @@ async def lifespan(_: FastAPI):
         await connection.execute(
             text("ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(32) NOT NULL DEFAULT 'customer'")
         )
+    init_marketplace_db()
     yield
     await close_connections()
 
@@ -30,3 +32,4 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(router)
+app.include_router(marketplace_router, prefix="/api")
