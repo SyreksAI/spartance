@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://sparta:sparta@postgres:5432/sparta"
     redis_url: str = "redis://redis:6379/0"
     jwt_secret: str = "change-me-in-production"
+    admin_password: str = ""
     jwt_expire_minutes: int = 60 * 24
     cors_origins: str = "http://localhost:5173,http://localhost:8080"
 

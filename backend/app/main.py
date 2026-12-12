@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from .config import get_settings
+from .admin import router as admin_router
 from .db import Base, close_connections, engine
 from .marketplace import init_marketplace_db, router as marketplace_router
 from .routes import router
@@ -34,5 +35,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(router)
+app.include_router(admin_router)
 app.include_router(marketplace_router, prefix="/api")
 app.include_router(seller_router)

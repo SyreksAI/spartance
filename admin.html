@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Админ-панель — impleo</title>
+    <link rel="stylesheet" href="/css/admin.css" />
+  </head>
+  <body>
+    <main class="admin-shell">
+      <header class="admin-header">
+        <a href="/" class="admin-brand"><img src="/assets/impleo-logo.jpg" alt="impleo" /></a>
+        <span class="admin-tag">Администрирование</span>
+        <button id="logout" class="admin-quiet" type="button" hidden>Выйти</button>
+      </header>
+
+      <section id="login-view" class="admin-login card">
+        <p class="admin-kicker">Закрытый раздел</p>
+        <h1>Вход в админ-панель</h1>
+        <p>Введите пароль администратора, чтобы увидеть статистику платформы.</p>
+        <form id="login-form">
+          <label for="admin-password">Пароль</label>
+          <input id="admin-password" type="password" autocomplete="current-password" required />
+          <button class="admin-primary" type="submit">Войти</button>
+        </form>
+        <p id="login-error" class="admin-error" role="alert"></p>
+      </section>
+
+      <section id="dashboard" hidden>
+        <div class="admin-heading"><div><p class="admin-kicker">Обзор платформы</p><h1>Панель администратора</h1><p>Данные из PostgreSQL. Последние регистрации и ключевые показатели.</p></div><button id="refresh" class="admin-quiet" type="button">Обновить</button></div>
+        <p id="dashboard-error" class="admin-error" role="alert"></p>
+        <div id="stats" class="admin-stats" aria-live="polite"></div>
+        <section class="admin-panel card"><div class="admin-panel-head"><div><h2>Все регистрации</h2><p>Аккаунты отсортированы от новых к старым</p></div><span id="updated-at"></span></div><div class="admin-table-wrap"><table><thead><tr><th>Пользователь</th><th>Email</th><th>Роль</th><th>Организация</th><th>Дата регистрации</th></tr></thead><tbody id="users"></tbody></table></div></section>
+      </section>
+    </main>
+    <script type="module" src="/js/admin.js"></script>
+  </body>
+</html>
