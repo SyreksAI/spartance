@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .db import get_session, redis_client
+from .db import get_session
 from .diagnostics import analyze_with_cache
 from .dependencies import current_user
 from .models import Diagnostic, Organization, Pilot, Task, User
@@ -29,7 +29,6 @@ router = APIRouter(prefix="/api")
 @router.get("/health")
 async def health(session: Annotated[AsyncSession, Depends(get_session)]) -> dict[str, str]:
     await session.execute(select(1))
-    await redis_client.ping()
     return {"status": "ok"}
 
 
