@@ -48,23 +48,34 @@ const scenarios = [
   },
 ];
 
-function offlineTzMarkdown({ problem, solution, effect, pilot }) {
-  return `# Техническое задание: пилот внедрения ИИ
+function offlineTzMarkdown({ problem, solution, solutionDetail, problemFraming, losses, blindSpots, effect, pilot }) {
+  const framing = problemFraming || problem;
+  const detail = solutionDetail || solution;
+  return `# Техническое задание: ${solution}
+
+## 0. Диагностика и аналитика
+- **Формулировка для ЛПР:** ${framing}
+- **Исходная проблема:** ${problem}
+- **Что теряем:** ${losses || "Потери времени и качества — зафиксировать базовые метрики на старте."}
+- **Слепые зоны:** ${blindSpots || "Скрытые издержки ручных передач между системами."}
+- **Решение:** ${solution}
+- **Как работает:** ${detail}
 
 ## 1. Общая информация
 - **Бизнес-контекст:** ${problem}
-- **Ключевые бизнес-цели (KPI):** подтвердить на Discovery
-- **Роли:** заказчик, владелец процесса, исполнитель пилота
+- **KPI пилота:** время цикла, качество, нагрузка на команду, экономический эффект
 
 ## 2. Функциональные требования
 ### ИИ-сценарий
 - **User Story:** Как владелец процесса, я хочу внедрить «${solution}», чтобы получить измеримый эффект.
 - **Критерии приёмки:** Дано пилот в песочнице, Когда истёк срок, Тогда KPI зафиксированы в отчёте.
 
-## 5. Предварительная оценка
+## 5. План и оценка
+- **Пилот:** ${pilot}
 | Этап | Задачи | Длительность | Команда | Бюджет (руб.) |
 |---|---|---|---|---|
-| Пилот | ${pilot} | см. пилот | Тандем | уточнить |
+| Discovery | KPI, данные | 1 нед. | Аналитик | 180 000 – 320 000 |
+| Пилот | Сценарий ИИ | 2–4 нед. | Тандем | 450 000 – 1 200 000 |
 **Итого:** ориентир эффекта — ${effect}`;
 }
 
@@ -88,5 +99,19 @@ export function analyzeProblem(text) {
         effect: "Ориентир эффекта после уточнения данных · демо-оценка",
         pilot: "14 дней · согласованный KPI · масштаб по результатам пилота",
       };
-  return attachDiagnosisInsights(withTzDraft(base), trimmed);
+  const enriched = attachDiagnosisInsights(withTzDraft(base), trimmed);
+  return {
+    ...enriched,
+    tzMarkdown: offlineTzMarkdown({
+      problem: enriched.problem,
+      solution: enriched.solution,
+      solutionDetail: enriched.solutionDetail,
+      problemFraming: enriched.problemFraming,
+      losses: enriched.losses,
+      blindSpots: enriched.blindSpots,
+      effect: enriched.effect,
+      pilot: enriched.pilot,
+    }),
+    tzSummary: enriched.tzSummary || `${enriched.losses} ${enriched.effect}`,
+  };
 }

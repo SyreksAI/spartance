@@ -1,6 +1,13 @@
+function isGenericSolutionTitle(solution) {
+  const s = String(solution ?? "").trim();
+  if (s.length < 16) return true;
+  return /пилотн|под ваш процесс|уточн|автоматизац.*ии|внедрить ии|использовать ии/i.test(s);
+}
+
 const PACKS = [
   {
     match: (t) => /лид|мессендж|whatsapp|telegram|воронк/.test(t),
+    solution: "ИИ-квалификация и маршрутизация лидов из мессенджеров в CRM",
     problemFraming: (raw) =>
       `В каналах продаж теряется управляемость: обращения не квалифицируются единообразно, а менеджеры реагируют с задержкой. Исходная формулировка: «${raw}».`,
     losses:
@@ -17,6 +24,7 @@ const PACKS = [
   },
   {
     match: (t) => /смет|коммерческ|кп\b|прораб|расчёт|расчет|считаем/.test(t),
+    solution: "ИИ-помощник по сметам: шаблоны, проверка нормативов и черновик КП",
     problemFraming: (raw) =>
       `Подготовка смет и КП упирается в ручную сборку и проверку нормативов — цикл длинный, ошибки в позициях всплывают поздно. Задача: «${raw}».`,
     losses:
@@ -33,6 +41,7 @@ const PACKS = [
   },
   {
     match: (t) => /поддерж|чат|l1|обращен|клиент/.test(t),
+    solution: "ИИ-ассистент L1 с RAG по регламентам и FAQ",
     problemFraming: (raw) =>
       `Линия поддержки перегружена однотипными обращениями, а знания размазаны по регламентам и чатам. Контекст: «${raw}».`,
     losses:
@@ -49,6 +58,7 @@ const PACKS = [
   },
   {
     match: (t) => /склад|запас|логист|отгруз/.test(t),
+    solution: "Прогноз спроса и ИИ-подсказки по пополнению запасов",
     problemFraming: (raw) =>
       `Запасы и отгрузки планируются с запаздыванием: прогноз спроса слабо связан с закупками. Формулировка заказчика: «${raw}».`,
     losses:
@@ -65,6 +75,7 @@ const PACKS = [
   },
   {
     match: (t) => /документ|договор|юрист|согласован/.test(t),
+    solution: "Извлечение полей и маршрутизация договоров (IDP + workflow)",
     problemFraming: (raw) =>
       `Согласование договоров тормозит сделки: поля извлекают вручную, версии теряются в переписке. Запрос: «${raw}».`,
     losses:
@@ -82,6 +93,7 @@ const PACKS = [
 ];
 
 const DEFAULT_PACK = {
+  solution: "ИИ-копилот под ваш процесс: один измеримый сценарий с интеграцией в текущие системы",
   problemFraming: (raw) =>
     `Процесс описан фрагментарно — без связки «проблема → измеримый эффект → пилот». Уточнённая формулировка по вводу: «${raw}».`,
   losses:
@@ -89,7 +101,7 @@ const DEFAULT_PACK = {
   blindSpots:
     "Часть потерь лежит в ручных передачах между ролями — их не считают, пока нет сквозной диагностики процесса.",
   solutionDetail: (data) =>
-    `Пилот начинается с одного измеримого сценария: ${data.solution ?? "автоматизация с ИИ"}, интеграция с вашими системами уточняется на Discovery, на пилоте — песочница и отчёт по KPI.`,
+    `На пилоте фиксируем один сквозной сценарий «как сейчас → как с ИИ»: ${data.solution ?? "копилот с human-in-the-loop"} — входные данные из ваших систем (уточняем на старте), результат в привычный интерфейс (CRM, 1С, почта или чат). ИИ предлагает черновик и подсвечивает риски; финальное решение остаётся за сотрудником. В первом цикле не трогаем смежные процессы и не включаем полную автономность — только метрики времени, качества и доли принятых рекомендаций.`,
   followUpQuestions: [
     "Кто владелец процесса и сколько человек вовлечено?",
     "Какие системы обязательно затронуть (CRM, 1С, helpdesk)?",
@@ -125,8 +137,17 @@ export function attachDiagnosisInsights(data, rawInput = "") {
   const raw = rawInput.trim() || data.problem || "";
   const pack = pickPack(`${raw} ${data.problem} ${data.solution} ${data.effect}`);
 
+  const solutionFromPack =
+    typeof pack.solution === "function"
+      ? pack.solution(data)
+      : pack.solution ?? data.solution;
+
   return {
     ...data,
+    solution:
+      isGenericSolutionTitle(data.solution) && solutionFromPack
+        ? solutionFromPack
+        : data.solution,
     problemFraming:
       typeof data.problemFraming === "string" && data.problemFraming.trim()
         ? data.problemFraming.trim()

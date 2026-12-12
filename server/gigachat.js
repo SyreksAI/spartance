@@ -1,28 +1,101 @@
 import { randomUUID } from "node:crypto";
 import { parseModelJson } from "./parseModelJson.js";
-import { TZ_MARKDOWN_RULES } from "./tzPrompt.js";
+import { TZ_MARKDOWN_RULES, buildFallbackTzMarkdown } from "./tzPrompt.js";
 
 const OAUTH_URL = "https://ngw.devices.sberbank.ru:9443/api/v2/oauth";
 const API_BASE = (process.env.GIGACHAT_API_URL || "https://api.giga.chat/v1").replace(/\/$/, "");
 
-const SYSTEM_PROMPT = `Ты — Senior Product Manager и системный аналитик платформы внедрения ИИ «Маршрут ИИ» (B2B).
-По описанию проблемы заказчика сформируй диагностику и черновик ТЗ на пилот (как в сервисе createTZ).
+const SYSTEM_PROMPT = `Ты — Senior Product Manager, бизнес-аналитик и архитектор внедрения ИИ (B2B). Платформа «Маршрут ИИ».
 
-Ответь ТОЛЬКО валидным JSON (без markdown-обёртки вокруг всего ответа), поля:
+Сначала мысленно (не выводи отдельно) разбери запрос заказчика:
+1) Кто страдает и какой процесс/этап «ломается» (не только симптом).
+2) Где ручной труд, задержки, ошибки, потери данных между системами.
+3) Какие системы логичны в контуре (CRM, 1С, ERP, WMS, helpdesk, мессенджеры, ECM, Excel и т.д.) — называй только если вытекает из текста или типовой отрасли.
+4) Какой класс ИИ реально применим: RAG/ассистент, маршрутизация и классификация, IDP/документы, прогноз, копилот для смет/KP, speech/OCR — не «ИИ ради ИИ».
+5) Что остаётся за человеком (human-in-the-loop) и что можно автоматизировать на пилоте без риска.
+
+Затем предложи РЕАЛИСТИЧНОЕ решение под этот контекст: конкретный продуктовый сценарий, который можно запустить пилотом за 2–4 недели, а не абстракцию «внедрить ИИ».
+
+Запрещено в solution: «пилотный сценарий», «автоматизация с ИИ под процесс», «уточнить на Discovery» без названия сценария.
+solution — узнаваемая формулировка (кто + что делает ИИ + для какого результата).
+
+Ответь ТОЛЬКО валидным JSON (без markdown вокруг всего ответа):
 {
-  "problem":"краткое переформулирование проблемы",
-  "problemFraming":"1–2 предложения: чёткая бизнес-формулировка проблемы для ЛПР",
-  "losses":"что теряем в деньгах/времени/рисках (конкретно, с ориентирами)",
-  "blindSpots":"о чём заказчик часто не догадывается (скрытый изъян процесса)",
-  "solution":"одна строка — название предлагаемого ИИ-решения",
-  "solutionDetail":"2–4 предложения: как решение работает, что автоматизирует, интеграции и границы пилота",
-  "followUpQuestions":["2–4 коротких уточняющих вопроса заказчику, строки массива"],
-  "effect":"оценка эффекта с цифрами",
-  "pilot":"параметры пилота: срок, объём, KPI",
-  "tzSummary":"2–3 предложения: эффект, бюджетный ориентир, критерии пилота"
+  "problem":"1–2 предложения: суть проблемы своими словами, привязка к процессу",
+  "problemFraming":"1–2 предложения для ЛПР: боль → бизнес-последствие",
+  "losses":"деньги/время/риски с ориентирами (% или диапазоны), привязка к процессу",
+  "blindSpots":"скрытая причина потерь, которую заказчик не формулирует",
+  "solution":"одна строка — конкретное ИИ-решение (сценарий), не общие слова",
+  "solutionDetail":"4–6 предложений: (а) что именно автоматизируем по шагам процесса; (б) откуда данные и куда результат (интеграции); (в) роль сотрудника и контроль качества; (г) границы пилота — что НЕ делаем в первом цикле; (д) 1–2 измеримых KPI пилота",
+  "followUpQuestions":["2–4 вопроса только про пробелы, без которых нельзя сузить пилот"],
+  "effect":"эффект в цифрах, консервативно",
+  "pilot":"срок · объём данных/операций · 2–3 KPI",
+  "tzSummary":"4–6 предложений для превью ТЗ: аналитика потерь, суть решения, эффект в цифрах, бюджетный ориентир пилота, срок и критерий go/no-go"
 }
 
-Без поля tzMarkdown. Только компактный JSON на русском.`;
+Без tzMarkdown. Русский язык.`;
+
+const SOLUTION_ENRICH_PROMPT = `Ты дорабатываешь только блок «решение» для B2B-диагностики ИИ.
+По запросу заказчика предложи максимально прикладной сценарий внедрения (пилот 2–4 недели).
+
+Ответь ТОЛЬКО JSON:
+{
+  "solution":"одна строка — конкретное название ИИ-сценария",
+  "solutionDetail":"4–6 предложений: шаги процесса, интеграции, human-in-the-loop, границы пилота, KPI",
+  "effect":"цифры, консервативно",
+  "pilot":"срок · объём · KPI"
+}`;
+
+function isWeakSolutionBlock(parsed) {
+  const solution = String(parsed?.solution ?? "").trim();
+  const detail = String(parsed?.solutionDetail ?? "").trim();
+  if (detail.length >= 180 && solution.length >= 24) return false;
+  if (
+    /пилотн|под ваш процесс|уточн|автоматизац.*ии|внедрить ии|использовать ии/i.test(
+      solution
+    )
+  ) {
+    return true;
+  }
+  return detail.length < 120 || solution.length < 16;
+}
+
+async function enrichSolutionBlock(token, problemText, parsed) {
+  try {
+    const content = await chatCompletion(
+      token,
+      [
+        { role: "system", content: SOLUTION_ENRICH_PROMPT },
+        {
+          role: "user",
+          content: `Запрос заказчика:\n${problemText}\n\nТекущий черновик:\n${JSON.stringify(
+            {
+              problem: parsed.problem,
+              problemFraming: parsed.problemFraming,
+              losses: parsed.losses,
+              solution: parsed.solution,
+              solutionDetail: parsed.solutionDetail,
+            },
+            null,
+            0
+          )}`,
+        },
+      ],
+      1600
+    );
+    const extra = parseModelJson(content);
+    return {
+      ...parsed,
+      solution: fieldToText(extra.solution, parsed.solution),
+      solutionDetail: fieldToText(extra.solutionDetail, parsed.solutionDetail),
+      effect: fieldToText(extra.effect, parsed.effect),
+      pilot: fieldToText(extra.pilot, parsed.pilot),
+    };
+  } catch (err) {
+    console.warn("[gigachat] solution enrich fallback:", err.message);
+    return parsed;
+  }
+}
 
 let tokenCache = { accessToken: null, expiresAtMs: 0 };
 
@@ -96,9 +169,35 @@ export async function getAccessToken() {
   return tokenCache.accessToken;
 }
 
-const TZ_SYSTEM = `Ты составляешь техническое задание на пилот внедрения ИИ для B2B.
+const TZ_SYSTEM = `Ты — Lead Solution Architect и бизнес-аналитик. Составляешь максимально подробное ТЗ на пилот внедрения ИИ для B2B (документ для ЛПР и команды).
 ${TZ_MARKDOWN_RULES}
-Верни ТОЛЬКО Markdown документа, без JSON и без обёртки \`\`\`.`;
+Используй ВСЕ поля диагностики из запроса пользователя. Не сокращай разделы. Верни ТОЛЬКО Markdown, без JSON и без обёртки \`\`\`.`;
+
+const TZ_EXPAND_SYSTEM = `Доработай черновик ТЗ на пилот ИИ: добавь недостающие детали, таблицы KPI, сценарии Gherkin, риски, цифры бюджета.
+Сохрани структуру разделов 0–7. Верни ПОЛНЫЙ расширенный Markdown документ (не diff).`;
+
+function diagnosisPayloadForTz(summary) {
+  return {
+    problem: summary.problem,
+    problemFraming: summary.problemFraming,
+    losses: summary.losses,
+    blindSpots: summary.blindSpots,
+    solution: summary.solution,
+    solutionDetail: summary.solutionDetail,
+    effect: summary.effect,
+    pilot: summary.pilot,
+    tzSummary: summary.tzSummary,
+  };
+}
+
+function cleanTzMarkdown(md) {
+  return md.trim().replace(/^```(?:markdown)?\s*/i, "").replace(/\s*```$/i, "").trim();
+}
+
+function isWeakTzMarkdown(md) {
+  const text = cleanTzMarkdown(md || "");
+  return text.length < 2000;
+}
 
 async function chatCompletion(token, messages, maxTokens = 2048) {
   const res = await gigachatFetch(`${API_BASE}/chat/completions`, {
@@ -110,7 +209,7 @@ async function chatCompletion(token, messages, maxTokens = 2048) {
     body: JSON.stringify({
       model: model(),
       messages,
-      temperature: 0.35,
+      temperature: 0.28,
       max_tokens: maxTokens,
     }),
   });
@@ -129,19 +228,35 @@ async function chatCompletion(token, messages, maxTokens = 2048) {
 }
 
 async function fetchTzMarkdown(token, problemText, summary) {
+  const payload = diagnosisPayloadForTz(summary);
   try {
-    const md = await chatCompletion(
+    let md = await chatCompletion(
       token,
       [
         { role: "system", content: TZ_SYSTEM },
         {
           role: "user",
-          content: `Исходная проблема:\n${problemText}\n\nЧерновик диагностики:\n${JSON.stringify(summary, null, 0)}`,
+          content: `Исходный запрос заказчика:\n${problemText}\n\nДиагностика (обязательно разверни в ТЗ):\n${JSON.stringify(payload, null, 2)}`,
         },
       ],
-      3500
+      5500
     );
-    const cleaned = md.trim().replace(/^```(?:markdown)?\s*/i, "").replace(/\s*```$/i, "").trim();
+    let cleaned = cleanTzMarkdown(md);
+    if (isWeakTzMarkdown(cleaned)) {
+      const expanded = await chatCompletion(
+        token,
+        [
+          { role: "system", content: TZ_EXPAND_SYSTEM },
+          {
+            role: "user",
+            content: `Запрос заказчика:\n${problemText}\n\nДиагностика:\n${JSON.stringify(payload, null, 2)}\n\nТекущий черновик ТЗ (расширь):\n${cleaned}`,
+          },
+        ],
+        6000
+      );
+      const expandedClean = cleanTzMarkdown(expanded);
+      if (expandedClean.length > cleaned.length) cleaned = expandedClean;
+    }
     return cleaned.length > 80 ? cleaned : "";
   } catch (err) {
     console.warn("[gigachat] TZ markdown fallback:", err.message);
@@ -161,38 +276,6 @@ function fieldToText(value, fallback) {
   return String(value).trim() || fallback;
 }
 
-function defaultTzMarkdown(problem, solution, effect, pilot) {
-  return `# Техническое задание: пилот внедрения ИИ
-
-## 1. Общая информация
-- **Бизнес-контекст:** ${problem}
-- **Ключевые бизнес-цели (KPI):** согласовать на этапе Discovery
-- **Целевая аудитория / роли:** заказчик, владелец процесса, команда исполнителя
-
-## 2. Функциональные требования
-### Модуль: ИИ-сценарий пилота
-- **User Story:** Как владелец процесса, я хочу ${solution}, чтобы зафиксировать измеримый эффект.
-- **Критерии приёмки:** Дано пилот в песочнице, Когда завершён срок пилота, Тогда KPI подтверждены отчётом.
-
-## 3. Нефункциональные требования
-- Разграничение доступа, журнал действий, хранение данных в контуре пилота.
-
-## 4. Интеграции и технический контур
-- Уточняются на Discovery; целевые системы заказчика.
-
-## 5. Предварительная оценка
-| Этап | Задачи | Длительность | Команда | Бюджет (руб.) |
-|---|---|---|---|---|
-| Discovery | Уточнение scope, KPI | 1 нед. | Аналитик | по согласованию |
-| Пилот | ${pilot} | см. пилот | Тандем | по согласованию |
-**Итого:** ориентир эффекта — ${effect}
-
-## 6. Риски и рекомендации
-- Качество данных → аудит выборки до старта.
-- Сопротивление пользователей → обучение и пилот на ограниченной группе.
-- Переоценка ROI → консервативные KPI на первом цикле.`;
-}
-
 function normalizeDiagnosis(raw, fallbackProblem) {
   const problem = fieldToText(raw?.problem, fallbackProblem);
   const solution = fieldToText(raw?.solution, "Пилотный сценарий с ИИ под ваш процесс");
@@ -202,15 +285,6 @@ function normalizeDiagnosis(raw, fallbackProblem) {
   if (tzMarkdown.includes("\\n")) {
     tzMarkdown = tzMarkdown.replace(/\\n/g, "\n");
   }
-  if (!tzMarkdown || tzMarkdown.length < 80) {
-    tzMarkdown = defaultTzMarkdown(problem, solution, effect, pilot);
-  }
-  const tzSummary =
-    fieldToText(
-      raw?.tzSummary,
-      `${effect} · ${pilot}`
-    ) || `${effect} · ${pilot}`;
-
   const problemFraming = fieldToText(raw?.problemFraming, problem);
   const losses = fieldToText(
     raw?.losses,
@@ -224,6 +298,26 @@ function normalizeDiagnosis(raw, fallbackProblem) {
     raw?.solutionDetail,
     `${solution} — детали уточняются на пилоте и Discovery.`
   );
+
+  const fallbackTzInput = {
+    problem,
+    problemFraming,
+    losses,
+    blindSpots,
+    solution,
+    solutionDetail,
+    effect,
+    pilot,
+  };
+  if (!tzMarkdown || tzMarkdown.length < 2000) {
+    tzMarkdown = buildFallbackTzMarkdown(fallbackTzInput);
+  }
+
+  const tzSummary =
+    fieldToText(
+      raw?.tzSummary,
+      `${losses} ${effect} · ${pilot}`
+    ) || `${effect} · ${pilot}`;
   let followUpQuestions = raw?.followUpQuestions;
   if (!Array.isArray(followUpQuestions)) {
     followUpQuestions = [];
@@ -254,7 +348,7 @@ export async function diagnoseProblem(problemText) {
       { role: "system", content: SYSTEM_PROMPT },
       { role: "user", content: problemText },
     ],
-    1200
+    2600
   );
 
   let parsed;
@@ -269,6 +363,10 @@ export async function diagnoseProblem(problemText) {
       pilot: "14 дней · согласованный KPI",
       tzSummary: "Черновик сформирован; уточните KPI на Discovery.",
     };
+  }
+
+  if (isWeakSolutionBlock(parsed)) {
+    parsed = await enrichSolutionBlock(token, problemText, parsed);
   }
 
   const tzMarkdown = await fetchTzMarkdown(token, problemText, parsed);

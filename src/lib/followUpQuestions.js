@@ -21,7 +21,7 @@ export function buildFollowUpPrompt(preview, questions, answersById) {
 
   lines.push("");
   lines.push(
-    "Обнови диагностику: problem — кратко; solution — одна строка; solutionDetail — 2–4 предложения как работает решение; followUpQuestions — 0–2 новых вопроса только если критично не хватает данных.",
+    "Обнови диагностику с учётом ответов: solution — конкретный реалистичный ИИ-сценарий (не общие слова); solutionDetail — 4–6 предложений (шаги процесса, интеграции, контроль человеком, границы пилота, KPI); effect/pilot — уточни цифры; followUpQuestions — 0–2 вопроса только если без них нельзя сузить пилот.",
   );
 
   return lines.join("\n");

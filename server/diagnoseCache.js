@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { getRedis } from "./redis.js";
 
-const KEY_PREFIX = "diagnose:v1:";
+const KEY_PREFIX = "diagnose:v3:";
 const TTL_SEC = Number(process.env.DIAGNOSE_CACHE_TTL_SEC) || 3600;
 
 function cacheKey(problem) {

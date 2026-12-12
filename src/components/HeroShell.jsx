@@ -401,6 +401,28 @@ export default function HeroShell({ compact = false }) {
                     {preview.problem}
                   </dd>
                 </dl>
+                {diagnosisComplete && (preview.losses || preview.blindSpots || preview.problemFraming) ? (
+                  <div className="preview-analytics" aria-label="Аналитика по задаче">
+                    <p className="preview-analytics__kicker">Аналитика</p>
+                    {preview.problemFraming ? (
+                      <p className="preview-analytics__framing">{preview.problemFraming}</p>
+                    ) : null}
+                    <ul className="preview-analytics__list">
+                      {preview.losses ? (
+                        <li>
+                          <span className="preview-analytics__label">Что теряем</span>
+                          <span className="preview-analytics__value">{preview.losses}</span>
+                        </li>
+                      ) : null}
+                      {preview.blindSpots ? (
+                        <li>
+                          <span className="preview-analytics__label">Слепые зоны</span>
+                          <span className="preview-analytics__value">{preview.blindSpots}</span>
+                        </li>
+                      ) : null}
+                    </ul>
+                  </div>
+                ) : null}
                 <span className="preview-route-arrow" aria-hidden="true">
                   ↓
                 </span>
