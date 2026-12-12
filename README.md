@@ -16,6 +16,8 @@ npm run dev            # API :8787 + Vite :5173
 
 Проверка: `curl http://127.0.0.1:8787/api/health`
 
+Если `npm run dev` сразу падает — порт **8787** занят старым `node server/index.js`. Закройте тот терминал или завершите процесс Node на 8787. (Контейнер Docker API **не** слушает 8787 на хосте — с Docker конфликта нет.)
+
 ## Docker
 
 Нужен файл `.env` с `GIGACHAT_AUTH_KEY` (см. `.env.example`).

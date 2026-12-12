@@ -61,7 +61,17 @@ app.post("/api/diagnose", async (req, res) => {
   }
 });
 
-app.listen(PORT, HOST, () => {
+const server = app.listen(PORT, HOST, () => {
   const hasKey = Boolean(process.env.GIGACHAT_AUTH_KEY?.trim());
   console.log(`API http://${HOST}:${PORT} (GigaChat ${hasKey ? "configured" : "NO KEY — скопируйте .env.example → .env"})`);
+});
+
+server.on("error", (err) => {
+  if (err && "code" in err && err.code === "EADDRINUSE") {
+    console.error(
+      `[API] Порт ${PORT} уже занят. Закройте другой процесс (Docker api или старый node server/index.js) или задайте PORT в .env`,
+    );
+    process.exit(1);
+  }
+  throw err;
 });
