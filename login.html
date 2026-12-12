@@ -8,22 +8,7 @@
     <link rel="stylesheet" href="css/marketing.css" />
   </head>
   <body>
-    <div class="container" style="max-width:400px;padding-top:80px">
-      <a class="brand" href="index.html" style="margin-bottom:32px"><img class="brand-logo" src="assets/impleo-logo.jpg" alt="impleo" width="148" height="38" decoding="async" /></a>
-      <h1 style="font-size:var(--text-page);font-weight:600;color:var(--text);margin-bottom:8px">Вход</h1>
-      <p style="margin-bottom:24px">Корпоративный доступ к рабочему пространству.</p>
-      <form class="card card-pad stack-4" action="app/overview.html">
-        <div class="field">
-          <label for="email">Рабочий email</label>
-          <input class="input" id="email" type="email" autocomplete="username" required />
-        </div>
-        <div class="field">
-          <label for="pass">Пароль</label>
-          <input class="input" id="pass" type="password" autocomplete="current-password" required />
-        </div>
-        <button class="btn btn-primary" type="submit" style="width:100%">Войти</button>
-        <p class="demo-label">Демо: форма ведёт в кабинет без проверки учётных данных.</p>
-      </form>
-    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/pages/public/login.jsx"></script>
   </body>
 </html>

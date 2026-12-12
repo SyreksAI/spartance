@@ -42,13 +42,13 @@ body:has(.marketing-header) {
   height: 100%;
 }
 
-.page-has-dot-field > .marketing-header {
+.page-has-dot-field > #root > .marketing-header {
   z-index: 60;
 }
 
-.page-has-dot-field > .hero,
-.page-has-dot-field > .page-section,
-.page-has-dot-field > .footer {
+.page-has-dot-field > #root > .hero,
+.page-has-dot-field > #root > .page-section,
+.page-has-dot-field > #root > .footer {
   position: relative;
   z-index: 1;
 }
