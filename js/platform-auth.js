@@ -2,6 +2,7 @@
 
 export const AUTH_KEY = "marshrut_auth";
 export const TOKEN_KEY = "sparta_access_token";
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 
 export const ROLES = {
   customer: {
@@ -56,7 +57,7 @@ function parseApiError(body, fallback) {
 
 export async function fetchAuthMe(token = localStorage.getItem(TOKEN_KEY)) {
   if (!token) throw new Error("Нет токена");
-  const response = await fetch("/api/auth/me", {
+  const response = await fetch(`${API_BASE_URL}/api/auth/me`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   const body = await response.json().catch(() => ({}));
@@ -83,7 +84,7 @@ export async function registerWithApi({
   full_name,
   role = "customer",
 }) {
-  const response = await fetch("/api/auth/register", {
+  const response = await fetch(`${API_BASE_URL}/api/auth/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -105,7 +106,7 @@ export async function registerWithApi({
 }
 
 export async function loginWithApi({ email, password, role = "customer" }) {
-  const response = await fetch("/api/auth/login", {
+  const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
