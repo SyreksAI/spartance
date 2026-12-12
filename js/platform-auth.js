@@ -98,8 +98,8 @@ export async function registerWithApi({
   if (!response.ok) {
     throw new Error(parseApiError(body, "Не удалось зарегистрироваться"));
   }
-  localStorage.setItem(TOKEN_KEY, body.access_token);
   const user = await fetchAuthMe(body.access_token);
+  localStorage.setItem(TOKEN_KEY, body.access_token);
   syncSessionFromUser(user, "register");
   return user;
 }
@@ -120,19 +120,13 @@ export async function loginWithApi({ email, password, role = "customer" }) {
   if (!response.ok) {
     throw new Error(parseApiError(body, "Неверный email или пароль"));
   }
-  localStorage.setItem(TOKEN_KEY, body.access_token);
   const user = await fetchAuthMe(body.access_token);
+  localStorage.setItem(TOKEN_KEY, body.access_token);
   syncSessionFromUser(user, "login");
   return user;
 }
 
-function isNetworkError(err) {
-  return err instanceof TypeError || /fetch|network|подключ/i.test(String(err?.message || ""));
-}
-
-/**
- * Регистрация / вход: сначала API, при недоступности бэкенда — демо-сессия (как login.html).
- */
+/** Регистрация и вход завершаются только после подтверждения API и загрузки профиля. */
 export async function authenticateAccount({
   mode,
   role = "customer",
@@ -150,36 +144,18 @@ export async function authenticateAccount({
     }
     const org = String(organization || displayName || "").trim();
     if (!org) throw new Error("Укажите организацию");
-    try {
-      return await registerWithApi({
-        email: trimmedEmail,
-        password,
-        organization: org,
-        full_name: String(displayName || org).trim(),
-        role,
-      });
-    } catch (err) {
-      if (!isNetworkError(err) && !/сервер|подключ/i.test(err.message)) throw err;
-    }
+    return await registerWithApi({
+      email: trimmedEmail,
+      password,
+      organization: org,
+      full_name: String(displayName || org).trim(),
+      role,
+    });
   } else {
     if (!password) throw new Error("Введите пароль");
-    try {
-      return await loginWithApi({ email: trimmedEmail, password, role });
-    } catch (err) {
-      if (!isNetworkError(err) && err.message !== "Неверный email или пароль") throw err;
-      if (!isNetworkError(err)) throw err;
-    }
+    return await loginWithApi({ email: trimmedEmail, password, role });
   }
-
-  writePlatformAuth({
-    role,
-    email: trimmedEmail,
-    displayName:
-      String(displayName || organization || "").trim() ||
-      (role === "customer" ? "Компания заказчика" : "Исполнитель"),
-    mode: mode === "register" ? "register" : "login",
-  });
-  return null;
+  throw new Error("Неизвестный режим авторизации");
 }
 
 /** Синхронизирует marshrut_auth с действующим JWT (шапка / герой). */
