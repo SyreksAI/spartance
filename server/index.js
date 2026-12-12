@@ -34,6 +34,13 @@ app.get("/api/health", async (_req, res) => {
 });
 
 app.post("/api/diagnose", async (req, res) => {
+  if (!process.env.GIGACHAT_AUTH_KEY?.trim()) {
+    return res.status(503).json({
+      error: "gigachat_not_configured",
+      message: "Создайте .env из .env.example и укажите GIGACHAT_AUTH_KEY",
+    });
+  }
+
   try {
     const problem = String(req.body?.problem ?? "").trim();
     if (!problem) {
@@ -55,5 +62,6 @@ app.post("/api/diagnose", async (req, res) => {
 });
 
 app.listen(PORT, HOST, () => {
-  console.log(`API http://${HOST}:${PORT} (GigaChat ${process.env.GIGACHAT_AUTH_KEY ? "configured" : "NO KEY"})`);
+  const hasKey = Boolean(process.env.GIGACHAT_AUTH_KEY?.trim());
+  console.log(`API http://${HOST}:${PORT} (GigaChat ${hasKey ? "configured" : "NO KEY — скопируйте .env.example → .env"})`);
 });

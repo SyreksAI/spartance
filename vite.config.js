@@ -1,9 +1,11 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const htmlDirs = ["./", "./app/", "./executor/"];
+const htmlDirs = ["./", "./app/", "./executor/"].filter((directory) =>
+  existsSync(fileURLToPath(new URL(directory, import.meta.url))),
+);
 
 const pages = htmlDirs.flatMap((directory) => {
   const directoryUrl = new URL(directory, import.meta.url);

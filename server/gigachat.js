@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { parseModelJson } from "./parseModelJson.js";
 import { TZ_MARKDOWN_RULES } from "./tzPrompt.js";
 
 const OAUTH_URL = "https://ngw.devices.sberbank.ru:9443/api/v2/oauth";
@@ -13,13 +14,10 @@ const SYSTEM_PROMPT = `Ты — Senior Product Manager и системный а�
   "solution":"предлагаемое ИИ-решение",
   "effect":"оценка эффекта с цифрами",
   "pilot":"параметры пилота: срок, объём, KPI",
-  "tzSummary":"2–3 предложения: эффект, бюджетный ориентир, критерии пилота (для карточки «ТЗ и расчёт»)",
-  "tzMarkdown":"полное ТЗ в Markdown по структуре ниже"
+  "tzSummary":"2–3 предложения: эффект, бюджетный ориентир, критерии пилота"
 }
 
-${TZ_MARKDOWN_RULES}
-
-В JSON экранируй переносы строк в tzMarkdown как \\n. Все тексты на русском.`;
+Без поля tzMarkdown. Только компактный JSON на русском.`;
 
 let tokenCache = { accessToken: null, expiresAtMs: 0 };
 
@@ -93,14 +91,57 @@ export async function getAccessToken() {
   return tokenCache.accessToken;
 }
 
-function extractJsonObject(text) {
-  const trimmed = text.trim();
-  const start = trimmed.indexOf("{");
-  const end = trimmed.lastIndexOf("}");
-  if (start === -1 || end === -1 || end <= start) {
-    throw new Error("Model response is not JSON");
+const TZ_SYSTEM = `Ты составляешь техническое задание на пилот внедрения ИИ для B2B.
+${TZ_MARKDOWN_RULES}
+Верни ТОЛЬКО Markdown документа, без JSON и без обёртки \`\`\`.`;
+
+async function chatCompletion(token, messages, maxTokens = 2048) {
+  const res = await gigachatFetch(`${API_BASE}/chat/completions`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      model: model(),
+      messages,
+      temperature: 0.35,
+      max_tokens: maxTokens,
+    }),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const detail = data?.message || data?.error?.message || JSON.stringify(data);
+    throw new Error(`GigaChat chat failed (${res.status}): ${detail}`);
   }
-  return JSON.parse(trimmed.slice(start, end + 1));
+
+  const content = data?.choices?.[0]?.message?.content;
+  if (!content) {
+    throw new Error("GigaChat chat: empty response");
+  }
+  return content;
+}
+
+async function fetchTzMarkdown(token, problemText, summary) {
+  try {
+    const md = await chatCompletion(
+      token,
+      [
+        { role: "system", content: TZ_SYSTEM },
+        {
+          role: "user",
+          content: `Исходная проблема:\n${problemText}\n\nЧерновик диагностики:\n${JSON.stringify(summary, null, 0)}`,
+        },
+      ],
+      3500
+    );
+    const cleaned = md.trim().replace(/^```(?:markdown)?\s*/i, "").replace(/\s*```$/i, "").trim();
+    return cleaned.length > 80 ? cleaned : "";
+  } catch (err) {
+    console.warn("[gigachat] TZ markdown fallback:", err.message);
+    return "";
+  }
 }
 
 function fieldToText(value, fallback) {
@@ -171,45 +212,35 @@ function normalizeDiagnosis(raw, fallbackProblem) {
 export async function diagnoseProblem(problemText) {
   const token = await getAccessToken();
 
-  const res = await gigachatFetch(`${API_BASE}/chat/completions`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({
-      model: model(),
-      messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: problemText },
-      ],
-      temperature: 0.35,
-      max_tokens: 4096,
-    }),
-  });
+  const content = await chatCompletion(
+    token,
+    [
+      { role: "system", content: SYSTEM_PROMPT },
+      { role: "user", content: problemText },
+    ],
+    1200
+  );
 
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const detail = data?.message || data?.error?.message || JSON.stringify(data);
-    throw new Error(`GigaChat chat failed (${res.status}): ${detail}`);
+  let parsed;
+  try {
+    parsed = parseModelJson(content);
+  } catch (err) {
+    console.warn("[gigachat] JSON parse, using defaults:", err.message);
+    parsed = {
+      problem: problemText,
+      solution: "Пилотный сценарий с ИИ под ваш процесс",
+      effect: "Ориентир эффекта после уточнения данных",
+      pilot: "14 дней · согласованный KPI",
+      tzSummary: "Черновик сформирован; уточните KPI на Discovery.",
+    };
   }
 
-  const content = data?.choices?.[0]?.message?.content;
-  if (!content) {
-    throw new Error("GigaChat chat: empty response");
-  }
-
-  const parsed = extractJsonObject(content);
-  return normalizeDiagnosis(parsed, problemText);
+  const tzMarkdown = await fetchTzMarkdown(token, problemText, parsed);
+  const merged = { ...parsed, tzMarkdown: tzMarkdown || parsed.tzMarkdown };
+  return normalizeDiagnosis(merged, problemText);
 }
 
 export async function pingGigaChat() {
-  const token = await getAccessToken();
-  const res = await gigachatFetch(`${API_BASE}/models`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) {
-    throw new Error(`models ${res.status}`);
-  }
-  return res.json();
+  await getAccessToken();
+  return { ok: true };
 }
