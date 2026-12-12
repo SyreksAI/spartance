@@ -24,15 +24,6 @@ const PLATFORM_OFFER = {
 const SHOWCASE_PROBLEM_MS = 5500;
 
 function buildShowcasePreview(problem) {
-  const insights = attachDiagnosisInsights(
-    {
-      problem,
-      solution: PLATFORM_OFFER.solution,
-      effect: PLATFORM_OFFER.effect,
-      pilot: PLATFORM_OFFER.pilot,
-    },
-    problem,
-  );
   return {
     ready: false,
     loading: false,
@@ -41,9 +32,6 @@ function buildShowcasePreview(problem) {
     progress: "28%",
     stage: "Этап 1 из 4 · так платформа связывает задачу с внедрением ИИ",
     problem,
-    problemFraming: insights.problemFraming,
-    losses: insights.losses,
-    blindSpots: insights.blindSpots,
     solution: PLATFORM_OFFER.solution,
     tzSummary: PLATFORM_OFFER.tzSummary,
     tzMarkdown: "",
@@ -394,25 +382,7 @@ export default function HeroShell({ compact = false }) {
                 <dl className="preview-row preview-row--problem">
                   <dt>Проблема</dt>
                   <dd id="outProblem" className={placeholderClass(preview.problem)}>
-                    <p className="preview-problem-lead">
-                      {preview.problemFraming || preview.problem}
-                    </p>
-                    {preview.ready && (preview.losses || preview.blindSpots) ? (
-                      <nav className="preview-problem-insights" aria-label="ИИ-анализ проблемы">
-                        {preview.losses ? (
-                          <div className="preview-insight preview-insight--loss">
-                            <span className="preview-insight__label">Что теряем</span>
-                            <p>{preview.losses}</p>
-                          </div>
-                        ) : null}
-                        {preview.blindSpots ? (
-                          <div className="preview-insight preview-insight--blind">
-                            <span className="preview-insight__label">О чём часто не догадываются</span>
-                            <p>{preview.blindSpots}</p>
-                          </div>
-                        ) : null}
-                      </nav>
-                    ) : null}
+                    {preview.problem}
                   </dd>
                 </dl>
                 <span className="preview-route-arrow" aria-hidden="true">
