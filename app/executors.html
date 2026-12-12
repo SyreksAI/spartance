@@ -9,19 +9,42 @@
   </head>
   <body>
     <div class="app-shell">
-      <aside class="sidebar">
+      <aside class="sidebar" id="workspace-nav">
         <a class="sidebar-brand" href="../index.html"><img class="brand-logo" src="../assets/impleo-logo.jpg" alt="impleo" width="148" height="38" decoding="async" /></a>
-        <nav class="sidebar-nav">
+        <nav class="sidebar-nav" aria-label="Приложение">
+          <p class="nav-group-label">Рабочая область</p>
+          <a class="nav-link" href="overview.html">Кабинет заказчика</a>
+          <a class="nav-link" href="diagnost.html">AI-диагностика</a>
+          <a class="nav-link" href="tasks.html">Мои задачи</a>
           <a class="nav-link" href="catalog.html">Каталог решений</a>
           <a class="nav-link" href="executors.html" aria-current="page">Исполнители</a>
-          <a class="nav-link" href="overview.html">Обзор</a>
+          <a class="nav-link" href="pilots.html">Пилотные проекты</a>
+          <p class="nav-group-label">Аналитика</p>
+          <a class="nav-link" href="analytics.html">KPI и отчёты</a>
+          <a class="nav-link" href="settings.html">Настройки</a>
         </nav>
+        <div class="sidebar-footer"><span class="demo-label">Демо-режим</span></div>
       </aside>
+      <div class="sidebar-backdrop" data-sidebar-backdrop aria-hidden="true"></div>
       <div class="app-main">
+        <header class="app-header">
+          <div class="header-start">
+            <button type="button" class="icon-btn mobile-nav-toggle" data-sidebar-toggle aria-label="Меню" aria-controls="workspace-nav" aria-expanded="false">
+              <svg class="i-20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <ol class="breadcrumb">
+              <li><a href="overview.html">Кабинет</a></li>
+              <li aria-current="page"><h1 id="executors-heading">Исполнители</h1></li>
+            </ol>
+          </div>
+        </header>
         <main class="app-content">
-          <h1 style="font-size:var(--text-page);font-weight:600;color:var(--text)">Исполнители</h1>
-          <p style="margin:var(--space-3) 0 var(--space-5)">Профили с подтверждёнными пилотами и отраслевой специализацией. <span class="demo-label">Демо</span></p>
-          <div class="table-wrap">
+          <header class="page-heading">
+            <div>
+              <p>Профили с подтверждёнными пилотами и отраслевой специализацией. <span class="demo-label">Демо</span></p>
+            </div>
+          </header>
+          <div class="table-wrap" role="region" aria-labelledby="executors-heading" tabindex="0">
             <table class="data-table">
               <thead><tr><th>Команда</th><th>Отрасли</th><th>Пилоты</th><th>Средний срок</th><th></th></tr></thead>
               <tbody>
@@ -33,5 +56,6 @@
         </main>
       </div>
     </div>
+    <script type="module" src="../js/ui.js"></script>
   </body>
 </html>

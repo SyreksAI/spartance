@@ -9,14 +9,37 @@
   </head>
   <body>
     <div class="app-shell">
-      <aside class="sidebar">
+      <aside class="sidebar" id="workspace-nav">
         <a class="sidebar-brand" href="../index.html"><img class="brand-logo" src="../assets/impleo-logo.jpg" alt="impleo" width="148" height="38" decoding="async" /></a>
-        <nav class="sidebar-nav"><a class="nav-link" href="settings.html" aria-current="page">Настройки</a></nav>
+        <nav class="sidebar-nav" aria-label="Приложение">
+          <p class="nav-group-label">Рабочая область</p>
+          <a class="nav-link" href="overview.html">Кабинет заказчика</a>
+          <a class="nav-link" href="diagnost.html">AI-диагностика</a>
+          <a class="nav-link" href="tasks.html">Мои задачи</a>
+          <a class="nav-link" href="catalog.html">Каталог решений</a>
+          <a class="nav-link" href="executors.html">Исполнители</a>
+          <a class="nav-link" href="pilots.html">Пилотные проекты</a>
+          <p class="nav-group-label">Аналитика</p>
+          <a class="nav-link" href="analytics.html">KPI и отчёты</a>
+          <a class="nav-link" href="settings.html" aria-current="page">Настройки</a>
+        </nav>
+        <div class="sidebar-footer"><span class="demo-label">Демо-режим</span></div>
       </aside>
+      <div class="sidebar-backdrop" data-sidebar-backdrop aria-hidden="true"></div>
       <div class="app-main">
+        <header class="app-header">
+          <div class="header-start">
+            <button type="button" class="icon-btn mobile-nav-toggle" data-sidebar-toggle aria-label="Меню" aria-controls="workspace-nav" aria-expanded="false">
+              <svg class="i-20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <ol class="breadcrumb">
+              <li><a href="overview.html">Кабинет</a></li>
+              <li aria-current="page"><h1>Настройки</h1></li>
+            </ol>
+          </div>
+        </header>
         <main class="app-content">
-          <h1 style="font-size:var(--text-page);font-weight:600;color:var(--text)">Настройки</h1>
-          <div class="card card-pad" style="margin-top:var(--space-5);max-width:480px">
+          <div class="card card-pad" style="max-width:480px">
             <div class="field">
               <label>Рабочее пространство</label>
               <input class="input" type="text" value="ООО «Демо Ритейл»" />
@@ -30,5 +53,6 @@
         </main>
       </div>
     </div>
+    <script type="module" src="../js/ui.js"></script>
   </body>
 </html>

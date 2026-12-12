@@ -2,9 +2,67 @@
   const sidebar = document.querySelector(".sidebar");
   const toggle = document.querySelector("[data-sidebar-toggle]");
 
-  toggle?.addEventListener("click", () => {
-    sidebar?.classList.toggle("is-open");
-  });
+  if (sidebar && toggle) {
+    const backdrop = document.querySelector("[data-sidebar-backdrop]");
+    const mobile = window.matchMedia("(max-width: 768px)");
+    const swipeThreshold = 64;
+    let touchStart = null;
+
+    function setMenuOpen(open) {
+      sidebar.classList.toggle("is-open", open);
+      toggle.setAttribute("aria-expanded", String(open));
+    }
+
+    function closeAndFocusToggle() {
+      setMenuOpen(false);
+      toggle.focus();
+    }
+
+    toggle.addEventListener("click", () => {
+      const open = !sidebar.classList.contains("is-open");
+      setMenuOpen(open);
+      if (open) sidebar.querySelector('[aria-current="page"]')?.focus();
+    });
+
+    backdrop?.addEventListener("click", closeAndFocusToggle);
+    sidebar.addEventListener("click", (event) => {
+      if (event.target.closest("a[href]")) setMenuOpen(false);
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && sidebar.classList.contains("is-open")) {
+        closeAndFocusToggle();
+      }
+    });
+    mobile.addEventListener("change", () => setMenuOpen(false));
+
+    document.addEventListener("touchstart", (event) => {
+      if (!mobile.matches || event.touches.length !== 1) {
+        touchStart = null;
+        return;
+      }
+
+      const touch = event.touches[0];
+      touchStart = { x: touch.clientX, y: touch.clientY };
+    }, { passive: true });
+
+    document.addEventListener("touchend", (event) => {
+      if (!touchStart || event.changedTouches.length !== 1) return;
+
+      const touch = event.changedTouches[0];
+      const deltaX = touch.clientX - touchStart.x;
+      const deltaY = Math.abs(touch.clientY - touchStart.y);
+      const horizontalSwipe = Math.abs(deltaX) >= swipeThreshold &&
+        Math.abs(deltaX) > deltaY * 1.35;
+
+      if (horizontalSwipe && deltaX > 0 && !sidebar.classList.contains("is-open")) {
+        setMenuOpen(true);
+      } else if (horizontalSwipe && deltaX < 0 && sidebar.classList.contains("is-open")) {
+        closeAndFocusToggle();
+      }
+
+      touchStart = null;
+    }, { passive: true });
+  }
 
   document.querySelectorAll("[data-tabs]").forEach((root) => {
     const tabs = root.querySelectorAll('[role="tab"]');
@@ -74,4 +132,50 @@
       });
     });
   });
+
+  const taskMenus = [...document.querySelectorAll("[data-task-menu]")];
+  const closeTaskMenus = () => {
+    taskMenus.forEach((menu) => {
+      menu.hidden = true;
+      menu.style.removeProperty("top");
+      menu.style.removeProperty("left");
+      menu.previousElementSibling?.setAttribute("aria-expanded", "false");
+    });
+  };
+
+  document.querySelectorAll("[data-task-menu-toggle]").forEach((toggle) => {
+    toggle.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const menu = toggle.nextElementSibling;
+      const isOpen = !menu.hidden;
+      closeTaskMenus();
+      if (isOpen) return;
+
+      menu.hidden = false;
+      const buttonRect = toggle.getBoundingClientRect();
+      const menuRect = menu.getBoundingClientRect();
+      const gap = 8;
+      const top = buttonRect.top - menuRect.height - gap;
+      const left = Math.min(
+        buttonRect.right - menuRect.width,
+        window.innerWidth - menuRect.width - gap
+      );
+
+      menu.style.top = `${Math.max(gap, top)}px`;
+      menu.style.left = `${Math.max(gap, left)}px`;
+      toggle.setAttribute("aria-expanded", "true");
+    });
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest("[data-task-menu]") && !event.target.closest("[data-task-menu-toggle]")) {
+      closeTaskMenus();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeTaskMenus();
+  });
+
+  window.addEventListener("scroll", closeTaskMenus, { passive: true });
 })();

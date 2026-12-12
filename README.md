@@ -17,7 +17,7 @@ npm run dev
 Не открывайте `index.html` двойным щелчком (`file://`) — hero на React не загрузится.
 
 1. **http://localhost:5173/** — главная (лендинг).
-2. **`login.html`** → демо-кабинет **`app/overview.html`**.
+2. **`login.html`** → демо-кабинет заказчика **`app/overview.html`**.
 3. Ключевые экраны приложения:
    - `app/diagnost.html` — AI-диагностика (stepper + документ)
    - `app/catalog.html` — каталог (таблица, фильтры)
