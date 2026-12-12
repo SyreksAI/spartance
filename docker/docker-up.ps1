@@ -17,7 +17,18 @@ if (Test-Path (Join-Path $src ".env")) {
 }
 
 Set-Location $dst
+
+$webPort = $env:WEB_PORT
+if (-not $webPort) {
+  $envPath = Join-Path $dst ".env"
+  if (Test-Path $envPath) {
+    $match = Select-String -Path $envPath -Pattern '^\s*WEB_PORT\s*=\s*(\d+)' | Select-Object -First 1
+    if ($match) { $webPort = $match.Matches[0].Groups[1].Value }
+  }
+}
+if (-not $webPort) { $webPort = "8090" }
+
 docker compose -p marshrut-ii up --build -d @args
 Write-Host ""
-Write-Host "Сайт: http://127.0.0.1:8090  (не 8080 — там WSL/Elara на localhost IPv6)"
+Write-Host "Сайт: http://127.0.0.1:$webPort  (не localhost:8080 — часто другой проект / WSL)"
 Write-Host "Рабочая копия для Docker: $dst"

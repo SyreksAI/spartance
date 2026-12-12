@@ -1,5 +1,5 @@
 import { mountPage } from "../mountPage.jsx";
-import { WorkspaceLayout, WorkspaceMenuButton } from "./WorkspaceLayout.jsx";
+import { WorkspaceLayout, WorkspaceMenuButton, WorkspaceProfileActions } from "./WorkspaceLayout.jsx";
 
 function OverviewPage() {
   return (
@@ -13,7 +13,7 @@ function OverviewPage() {
           </div>
           <div className="header-end">
             <span className="customer-company">ООО «Демо Ритейл»</span>
-            <a className="btn btn-ghost btn-sm" href="settings.html" aria-label="Настройки профиля А. Петрова">А. Петров</a>
+            <WorkspaceProfileActions />
           </div>
         </header>
 

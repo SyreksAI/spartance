@@ -51,10 +51,10 @@ export function useSellerWorkspace() {
 
   function update(next, success) {
     const data = { revision: state.revision };
-    for (const key of ["profile", "skills", "solutions", "cases"]) {
-      if (next[key] !== state[key]) data[key] = draftSection(key, next[key]);
+    for (const key of ["profile", "skills", "solutions", "cases", "preferences"]) {
+      if (next[key] !== state[key]) data[key] = key === "preferences" ? next[key] : draftSection(key, next[key]);
     }
-    if (Object.keys(data).length === 1) return Promise.resolve(true);
+    if (Object.keys(data).length === 1) return Promise.resolve(false);
     return run(() => api("/api/executor", { method: "PATCH", data }), success);
   }
 

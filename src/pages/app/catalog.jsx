@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { mountPage } from "../mountPage.jsx";
-import { WorkspaceLayout, WorkspaceMenuButton } from "./WorkspaceLayout.jsx";
+import { WorkspaceLayout, WorkspaceMenuButton, WorkspaceProfileActions } from "./WorkspaceLayout.jsx";
 
 function CatalogPage() {
   const [view, setView] = useState("table");
@@ -17,6 +17,7 @@ function CatalogPage() {
           </div>
           <div className="header-end">
             <input className="input search-global" type="search" placeholder="Поиск решений" aria-label="Поиск" />
+            <WorkspaceProfileActions />
           </div>
         </header>
         <main className="app-content">

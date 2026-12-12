@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { mountPage } from "../mountPage.jsx";
-import { WorkspaceLayout, WorkspaceMenuButton } from "./WorkspaceLayout.jsx";
+import { WorkspaceLayout, WorkspaceMenuButton, WorkspaceProfileActions } from "./WorkspaceLayout.jsx";
 
 const tasks = [
   { id: "diagnosis", title: "Согласовать ТЗ по диагностике D-2841", priority: "Высокий", due: "12.12", status: "В работе", tone: "status-warning" },
@@ -71,6 +71,7 @@ function TasksPage() {
           </div>
           <div className="header-end">
             <button type="button" className="btn btn-primary btn-sm task-add-btn">Добавить задачу</button>
+            <WorkspaceProfileActions />
           </div>
         </header>
         <main className="app-content">

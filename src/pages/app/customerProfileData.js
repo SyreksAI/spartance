@@ -1,0 +1,32 @@
+export const demoCustomerProfile = {
+  name: "Александр Петров",
+  shortName: "А. Петров",
+  role: "Руководитель цифровой трансформации",
+  company: "ООО «Демо Ритейл»",
+  city: "Москва",
+  email: "a.petrov@demo-retail.ru",
+  phone: "+7 (495) 120-45-67",
+  site: "https://demo-retail.example",
+  logo: "",
+  description:
+    "Отвечаю за внедрение ИИ в клиентский сервис, закупки и складскую логистику. Команда из 14 человек ведёт 2 пилота с подтверждением KPI и эскроу.",
+  status: "2 активных пилота",
+  experience: "6 лет в ритейле · 3 года — цифровые инициативы",
+  industries: ["Ритейл", "E-commerce", "FMCG"],
+  focusAreas: ["Поддержка L1", "Прогноз спроса", "Документооборот", "Аналитика KPI"],
+  departments: ["Клиентский сервис", "Склад и логистика", "Закупки", "IT"],
+  stack: ["CRM", "1С", "Мессенджеры", "Power BI"],
+  stats: {
+    pilots: 2,
+    escrow: "₽ 720 000",
+    team: 14,
+    kpi: 5,
+    diagnostics: 3,
+    vendors: 4,
+  },
+  projects: [
+    { id: "P-1042", title: "ИИ L1 + RAG для поддержки", status: "В работе", href: "pilots.html" },
+    { id: "P-1031", title: "Прогноз спроса на SKU", status: "Подготовка KPI", href: "pilots.html" },
+    { id: "D-2841", title: "Диагностика: ассистент L1", status: "Согласование ТЗ", href: "diagnost.html" },
+  ],
+};

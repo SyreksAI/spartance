@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { initWorkspaceTheme } from "../src/lib/workspaceTheme.js";
 import { createRoot } from "react-dom/client";
 import logo from "../assets/impleo-logo.jpg";
 import Editor from "./forms.jsx";
@@ -7,6 +8,7 @@ import { Requests, Solutions } from "./Marketplace.jsx";
 import "../css/workspace.css";
 import { useSellerWorkspace } from "./api.js";
 import TeamAvatar from "./TeamAvatar.jsx";
+import { ExecutorSettings } from "./ExecutorSettings.jsx";
 import "./executor.css";
 
 const menuPages = {
@@ -34,22 +36,28 @@ function readPage() {
   return Object.hasOwn(pages, page) ? page : "solutions";
 }
 
-function ExecutorAuthFooter() {
+function ExecutorAuthFooter({ profileName, settingsActive, onOpenSettings }) {
   const auth = readPlatformAuth();
-  const who = auth?.displayName || auth?.email;
+  const who = auth?.displayName || auth?.email || profileName;
 
   return (
     <div className="sidebar-footer">
+      <div className="sidebar-profile executor-sidebar-profile">
+        {who ? <p className="sidebar-profile__name">{who}</p> : null}
+        <p className="sidebar-profile__meta">Исполнитель</p>
+        <a
+          className="btn btn-secondary btn-sm sidebar-profile__settings"
+          href="#settings"
+          aria-current={settingsActive ? "page" : undefined}
+          onClick={onOpenSettings}
+        >
+          Настройки
+        </a>
+      </div>
       {auth?.role === "executor" && who ? (
-        <>
-          <p className="auth-session-chip">
-            <span className="auth-session-role auth-session-role--executor">Исполнитель</span>
-            <span className="auth-session-who">{who}</span>
-          </p>
-          <a className="auth-session-switch" href="../login.html?role=executor">
-            Сменить роль
-          </a>
-        </>
+        <a className="auth-session-switch" href="../login.html?role=executor">
+          Сменить роль
+        </a>
       ) : null}
       <span className="demo-label">Демо-режим</span>
     </div>
@@ -104,9 +112,14 @@ function Profile({ state, onEdit }) {
               <a href={externalUrl} target="_blank" rel="noopener noreferrer">{new URL(externalUrl).hostname} ↗</a>
             )}
           </div>
-          <button type="button" className="btn btn-primary" onClick={() => onEdit("profile")}>
-            Редактировать профиль
-          </button>
+          <div className="executor-profile-actions">
+            <button type="button" className="btn btn-primary" onClick={() => onEdit("profile")}>
+              Редактировать профиль
+            </button>
+            <a className="btn btn-secondary" href="#settings">
+              Настройки
+            </a>
+          </div>
         </div>
         <div className="executor-profile-details">
           <section className="card executor-profile">
@@ -254,6 +267,10 @@ function Workspace() {
   }, []);
 
   useEffect(() => {
+    initWorkspaceTheme();
+  }, []);
+
+  useEffect(() => {
     document.title = `${pages[page]} — Маршрут ИИ`;
   }, [page]);
 
@@ -372,7 +389,13 @@ function Workspace() {
           ))}
           <div className="executor-drawer-settings">{settingsLink}</div>
         </nav>
-        <ExecutorAuthFooter />
+        <ExecutorAuthFooter
+          profileName={state?.profile?.name}
+          settingsActive={page === "settings"}
+          onOpenSettings={() => {
+            if (menuOpen) closeMenu();
+          }}
+        />
       </aside>
       <div className="app-main">
         <header className="app-header">
@@ -398,12 +421,14 @@ function Workspace() {
           {state && page === "skills" && <Skills state={state} onEdit={setEditor} onChange={update} />}
           {state && page === "cases" && <Cases cases={state.cases} onEdit={setEditor} />}
           {page === "settings" && (
-            <>
-              <PageHeading title="Настройки" />
-              <div className="card card-pad">
-                <a className="btn btn-secondary" href="../index.html">Выйти из аккаунта</a>
-              </div>
-            </>
+            <ExecutorSettings
+              workspace={state}
+              busy={busy}
+              onSavePreferences={(preferences) => {
+                if (!state) return Promise.resolve(true);
+                return update({ ...state, preferences }, "Настройки сохранены");
+              }}
+            />
           )}
           {page !== "settings" && <div className="executor-feedback" role="status">{message}</div>}
         </main>

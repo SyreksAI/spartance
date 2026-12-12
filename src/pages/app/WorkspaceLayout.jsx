@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import logo from "../../../assets/impleo-logo.jpg";
+import "../../../css/workspace.css";
+import { initWorkspaceTheme } from "../../lib/workspaceTheme.js";
 
 const MenuContext = createContext(null);
 const sections = [
@@ -7,8 +9,20 @@ const sections = [
     ["overview", "Кабинет заказчика"], ["diagnost", "AI-диагностика"], ["tasks", "Мои задачи"],
     ["catalog", "Каталог решений"], ["executors", "Исполнители"], ["pilots", "Пилотные проекты"],
   ]],
-  ["Аналитика", [["analytics", "KPI и отчёты"], ["settings", "Настройки"]]],
+  ["Аналитика", [["analytics", "KPI и отчёты"]]],
+  ["Аккаунт", [["profile", "Профиль"]]],
 ];
+
+export function WorkspaceProfileActions() {
+  return (
+    <div className="workspace-profile-actions">
+      <span className="workspace-profile-actions__who">А. Петров</span>
+      <a className="btn btn-secondary btn-sm" href="profile.html">
+        Профиль
+      </a>
+    </div>
+  );
+}
 
 export function WorkspaceMenuButton() {
   const { open, setOpen, toggle } = useContext(MenuContext);
@@ -29,6 +43,10 @@ export function WorkspaceLayout({ page, className = "", children }) {
     setOpen(false);
     toggle.current?.focus();
   }
+
+  useEffect(() => {
+    initWorkspaceTheme();
+  }, []);
 
   useEffect(() => {
     if (open) sidebar.current?.querySelector('[aria-current="page"]')?.focus();
@@ -83,7 +101,20 @@ export function WorkspaceLayout({ page, className = "", children }) {
               </div>
             ))}
           </nav>
-          <div className="sidebar-footer"><span className="demo-label">Демо-режим</span></div>
+          <div className="sidebar-footer">
+            <div className="sidebar-profile">
+              <p className="sidebar-profile__name">А. Петров</p>
+              <p className="sidebar-profile__meta">Заказчик · ООО «Демо Ритейл»</p>
+              <a
+                className="btn btn-secondary btn-sm sidebar-profile__settings"
+                href="profile.html"
+                aria-current={page === "profile" ? "page" : undefined}
+              >
+                Профиль
+              </a>
+            </div>
+            <span className="demo-label">Демо-режим</span>
+          </div>
         </aside>
         <div className="sidebar-backdrop" aria-hidden="true" onClick={close} />
         {children}

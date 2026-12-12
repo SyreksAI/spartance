@@ -74,5 +74,35 @@
       "demo": "",
       "published": true
     }
-  ]
+  ],
+  "preferences": {
+    "account": {
+      "locale": "ru-RU",
+      "timezone": "Europe/Moscow",
+      "dateFormat": "DD.MM.YYYY"
+    },
+    "appearance": {
+      "themeTone": 0,
+      "compactUI": false,
+      "reduceMotion": false
+    },
+    "notifications": {
+      "channels": { "email": true, "inApp": true },
+      "digest": "instant",
+      "events": {
+        "newRequest": true,
+        "requestReminder": true,
+        "solutionPublished": true,
+        "catalogViews": false
+      }
+    },
+    "catalog": {
+      "autoDeclineSpam": true,
+      "showPhoneInRequests": false,
+      "defaultPublished": false
+    },
+    "security": {
+      "twoFactorEnabled": false
+    }
+  }
 }

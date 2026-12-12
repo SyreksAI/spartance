@@ -1,5 +1,5 @@
 import { mountPage } from "../mountPage.jsx";
-import { WorkspaceLayout, WorkspaceMenuButton } from "./WorkspaceLayout.jsx";
+import { WorkspaceLayout, WorkspaceMenuButton, WorkspaceProfileActions } from "./WorkspaceLayout.jsx";
 
 function PilotsPage() {
   return (
@@ -15,6 +15,7 @@ function PilotsPage() {
           </div>
           <div className="header-end">
             <span className="status status-info">Эскроу: ₽ 480 000</span>
+            <WorkspaceProfileActions />
           </div>
         </header>
         <main className="app-content">

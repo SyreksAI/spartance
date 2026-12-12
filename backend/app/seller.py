@@ -127,6 +127,7 @@ class WorkspaceUpdate(Record):
     skills: list[Skill] | None = Field(default=None, max_length=100)
     solutions: list[Solution] | None = Field(default=None, max_length=100)
     cases: list[Case] | None = Field(default=None, max_length=100)
+    preferences: dict | None = None
 
 
 class BuyerRequest(Record):
@@ -203,6 +204,12 @@ def update_workspace(update: WorkspaceUpdate):
             kept = {item["id"] for item in changes["solutions"]}
             if any(item["id"] not in kept for item in old["solutions"]):
                 raise HTTPException(422, "Для удаления решения используйте отдельное действие")
+        if "preferences" in changes:
+            merged = {**old.get("preferences", {}), **changes["preferences"]}
+            for key, value in changes["preferences"].items():
+                if isinstance(value, dict) and isinstance(merged.get(key), dict):
+                    merged[key] = {**merged[key], **value}
+            changes["preferences"] = merged
         if "cases" in changes:
             unique(changes["cases"], "id")
             trusted = {item["id"]: item for item in old["cases"] if item["confirmed"]}

@@ -12,6 +12,7 @@ from .schemas import (
     AuthRequest,
     DiagnosticCreate,
     DiagnosticResponse,
+    PasswordChangeRequest,
     PilotResponse,
     TaskCreate,
     TaskResponse,
@@ -68,6 +69,19 @@ async def login(payload: AuthRequest, session: Annotated[AsyncSession, Depends(g
 @router.get("/auth/me", response_model=UserResponse)
 async def me(user: Annotated[User, Depends(current_user)]) -> UserResponse:
     return user
+
+
+@router.post("/auth/change-password")
+async def change_password(
+    payload: PasswordChangeRequest,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> dict[str, bool]:
+    if not verify_password(payload.current_password, user.password_hash):
+        raise HTTPException(status_code=400, detail="Текущий пароль указан неверно")
+    user.password_hash = hash_password(payload.new_password)
+    await session.commit()
+    return {"ok": True}
 
 
 @router.get("/tasks", response_model=list[TaskResponse])

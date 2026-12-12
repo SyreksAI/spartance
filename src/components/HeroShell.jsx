@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { analyzeProblem } from "../lib/analyzeProblem.js";
 import { diagnoseViaApi } from "../lib/diagnoseApi.js";
+import HeroMatchResults from "./HeroMatchResults.jsx";
 import TzDocumentModal from "./TzDocumentModal.jsx";
 import ProblemDiscoverySurvey from "./ProblemDiscoverySurvey.jsx";
+import { fetchHeroMatches } from "../lib/heroSolutionMatch.js";
 import {
   countAnswered,
   isSurveyCompleted,
@@ -36,6 +38,28 @@ function buildShowcasePreview(problem) {
   };
 }
 
+function PreviewLikeFooter({ tzReady, matchLoading, matchResults, onLike }) {
+  if (!tzReady) return null;
+
+  return (
+    <div className="preview-like-footer">
+      {matchResults ? (
+        <p className="preview-like-footer__note text-muted" role="status">
+          Подбор с процентом совпадения — ниже под рабочим пространством.
+        </p>
+      ) : null}
+      <button
+        type="button"
+        className="btn btn-primary preview-like-footer__btn"
+        disabled={matchLoading || Boolean(matchResults)}
+        onClick={onLike}
+      >
+        {matchLoading ? "Считаем метч…" : matchResults ? "Варианты показаны" : "Мне нравится это решение"}
+      </button>
+    </div>
+  );
+}
+
 const QUICK_TESTS = [
   "Теряем лиды в мессенджерах",
   "Долго считаем сметы",
@@ -56,6 +80,13 @@ export default function HeroShell({ compact = false }) {
     const saved = loadSurveyState();
     return countAnswered(saved) > 0 && !isSurveyCompleted(saved);
   });
+  const [matchLoading, setMatchLoading] = useState(false);
+  const [matchResults, setMatchResults] = useState(null);
+
+  useEffect(() => {
+    if (!matchResults || matchLoading) return;
+    document.querySelector(".hero-match")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [matchResults, matchLoading]);
 
   useEffect(() => {
     if (preview.ready || preview.loading) return undefined;
@@ -81,6 +112,8 @@ export default function HeroShell({ compact = false }) {
     }
     setInputError(false);
     setTzOpen(false);
+    setMatchResults(null);
+    setMatchLoading(false);
     setPreview((p) => ({ ...p, loading: true }));
 
     let data;
@@ -112,6 +145,34 @@ export default function HeroShell({ compact = false }) {
       effect: data.effect,
       pilot: data.pilot,
     });
+  }
+
+  const diagnosisComplete = preview.ready && !preview.loading;
+  const tzReady = diagnosisComplete
+    && (Boolean(preview.tzMarkdown?.trim()) || Boolean(preview.tzSummary?.trim()));
+
+  async function handleLikeSolution() {
+    if (!tzReady || matchLoading || matchResults) return;
+    setMatchLoading(true);
+    setMatchResults(null);
+    try {
+      const matches = await fetchHeroMatches({
+        problem: preview.problem,
+        solution: preview.solution,
+        effect: preview.effect,
+      });
+      setMatchResults(matches);
+      setPreview((current) => ({
+        ...current,
+        badge: { text: "Подбор", className: "status status-success" },
+        progress: "78%",
+        stage: "Этап 3 из 4 · каталог решений и исполнителей",
+      }));
+    } catch {
+      setMatchResults({ solutions: [], executors: [] });
+    } finally {
+      setMatchLoading(false);
+    }
   }
 
   function handleSubmit(e) {
@@ -329,10 +390,21 @@ export default function HeroShell({ compact = false }) {
                   </dd>
                 </dl>
               </div>
+
             </div>
           </figure>
+          <PreviewLikeFooter
+            tzReady={tzReady}
+            matchLoading={matchLoading}
+            matchResults={matchResults}
+            onLike={handleLikeSolution}
+          />
         </div>
       </div>
+
+      {matchLoading || matchResults ? (
+        <HeroMatchResults loading={matchLoading} matches={matchResults} />
+      ) : null}
 
       <TzDocumentModal
         open={tzOpen}

@@ -49,6 +49,17 @@
   overflow-wrap: anywhere;
 }
 
+.executor-profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.executor-sidebar-profile .auth-session-switch {
+  margin-top: 0;
+}
+
 .executor-profile-layout {
   display: grid;
   grid-template-columns: clamp(160px, 20vw, 224px) minmax(0, 1fr);
