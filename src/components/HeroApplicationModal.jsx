@@ -1,21 +1,16 @@
 import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
-import { readApplicantDefaults, submitCatalogApplication } from "../lib/heroCatalogApplication.js";
+import { readPlatformAuth } from "../lib/platformAuth.js";
+import { submitCatalogApplication } from "../lib/heroCatalogApplication.js";
 
 export default function HeroApplicationModal({ open, target, routeContext, onClose, onSubmitted }) {
   const titleId = useId();
-  const defaults = readApplicantDefaults();
-  const [name, setName] = useState(defaults.name);
-  const [contact, setContact] = useState(defaults.contact);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     if (!open) return undefined;
-    const d = readApplicantDefaults();
-    setName(d.name);
-    setContact(d.contact);
     setMessage("");
     setError("");
     const previous = document.body.style.overflow;
@@ -27,9 +22,17 @@ export default function HeroApplicationModal({ open, target, routeContext, onClo
 
   if (!open || !target) return null;
 
+  const auth = readPlatformAuth();
+  const applicantName = auth?.displayName || auth?.company || "";
+  const applicantContact = auth?.email || "";
+
   async function handleSubmit(event) {
     event.preventDefault();
     if (busy) return;
+    if (!applicantName.trim() || !applicantContact.trim()) {
+      setError("Не удалось определить профиль заказчика. Войдите снова.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -38,8 +41,8 @@ export default function HeroApplicationModal({ open, target, routeContext, onClo
         solutionId: target.solutionId,
         executorId: target.executorId,
         displayName: target.displayName,
-        name: name.trim(),
-        contact: contact.trim(),
+        name: applicantName.trim(),
+        contact: applicantContact.trim(),
         message: message.trim(),
         matchPercent: target.matchPercent,
         routeProblem: routeContext?.problem ?? "",
@@ -54,73 +57,52 @@ export default function HeroApplicationModal({ open, target, routeContext, onClo
     }
   }
 
+  const targetKind = target.targetType === "executor" ? "Исполнитель" : "Решение";
+
   const shell = (
-    <div className="hero-refine-chat hero-application-modal" data-hero-application-open="true">
-      <button type="button" className="hero-refine-chat__backdrop" aria-label="Закрыть" onClick={onClose} />
-      <aside
-        className="hero-refine-chat__panel hero-application-modal__panel"
+    <div className="hero-auth-overlay hero-application-modal" data-hero-application-open="true">
+      <button type="button" className="hero-auth-overlay__backdrop" aria-label="Закрыть" onClick={onClose} />
+      <section
+        className="hero-auth-overlay__dialog hero-application-modal__dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
       >
-        <header className="hero-refine-chat__head">
-          <div>
-            <p className="hero-refine-chat__kicker">
-              {target.targetType === "executor" ? "Исполнитель" : "Решение из каталога"}
-            </p>
-            <h2 id={titleId} className="hero-refine-chat__title">
-              Подать заявку
-            </h2>
-          </div>
-          <button type="button" className="hero-refine-chat__close" onClick={onClose} aria-label="Закрыть">
-            ×
-          </button>
-        </header>
+        <button type="button" className="hero-auth-overlay__close" onClick={onClose} aria-label="Закрыть">
+          ×
+        </button>
+        <p className="hero-auth-overlay__kicker">Заявка по подбору</p>
+        <h2 id={titleId} className="hero-auth-overlay__title">
+          Отправить заявку
+        </h2>
 
-        <p className="hero-application-modal__lead">
-          <strong>{target.displayName}</strong>
-          {target.matchPercent != null ? (
-            <> · метч {target.matchPercent}%</>
-          ) : null}
-        </p>
+        <OutputTargetCard kind={targetKind} name={target.displayName} matchPercent={target.matchPercent} />
+
+        <div className="hero-application-modal__from">
+          <p className="hero-application-modal__from-label">От кого</p>
+          <p className="hero-application-modal__from-value">
+            {applicantName}
+            <span className="text-muted"> · {applicantContact}</span>
+          </p>
+        </div>
 
         <form className="hero-application-modal__form" onSubmit={handleSubmit}>
           <label className="hero-application-modal__field">
-            Как к вам обращаться
-            <input
-              className="input"
-              name="name"
-              maxLength={120}
-              required
-              value={name}
-              disabled={busy}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </label>
-          <label className="hero-application-modal__field">
-            Контакт для связи
-            <input
-              className="input"
-              name="contact"
-              maxLength={120}
-              required
-              value={contact}
-              disabled={busy}
-              onChange={(e) => setContact(e.target.value)}
-            />
-          </label>
-          <label className="hero-application-modal__field">
-            Комментарий <span className="text-muted">(необязательно)</span>
+            Сообщение исполнителю <span className="text-muted">(необязательно)</span>
             <textarea
               className="input"
               name="message"
               rows={3}
               maxLength={1000}
+              placeholder="Кратко: сроки, контекст, что важно обсудить на первом звонке"
               value={message}
               disabled={busy}
               onChange={(e) => setMessage(e.target.value)}
             />
           </label>
+          <p className="hero-application-modal__note text-muted">
+            К задаче из диагностики и выбранной позиции приложим автоматически — исполнитель увидит заявку в кабинете.
+          </p>
           {error ? (
             <p className="hero-application-modal__error" role="alert">
               {error}
@@ -130,14 +112,26 @@ export default function HeroApplicationModal({ open, target, routeContext, onClo
             <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} disabled={busy}>
               Отмена
             </button>
-            <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
+            <button type="submit" className="btn btn-primary" disabled={busy}>
               {busy ? "Отправляем…" : "Отправить заявку"}
             </button>
           </div>
         </form>
-      </aside>
+      </section>
     </div>
   );
 
   return createPortal(shell, document.body);
+}
+
+function OutputTargetCard({ kind, name, matchPercent }) {
+  return (
+    <div className="hero-application-modal__target">
+      <span className="hero-application-modal__target-kind">{kind}</span>
+      <span className="hero-application-modal__target-name">{name}</span>
+      {matchPercent != null ? (
+        <span className="hero-application-modal__target-match">Метч {matchPercent}%</span>
+      ) : null}
+    </div>
+  );
 }

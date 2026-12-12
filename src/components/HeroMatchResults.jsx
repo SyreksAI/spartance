@@ -1,5 +1,7 @@
 import { useState } from "react";
 import HeroApplicationModal from "./HeroApplicationModal.jsx";
+import HeroAuthGateModal from "./HeroAuthGateModal.jsx";
+import { isCustomerAuthenticated } from "../lib/platformAuth.js";
 import { formatSolutionPrice } from "../lib/heroSolutionMatch.js";
 
 function StarRating({ value, label }) {
@@ -49,12 +51,27 @@ function applicationKey(targetType, id) {
 
 export default function HeroMatchResults({ loading, matches, routeContext }) {
   const [applyTarget, setApplyTarget] = useState(null);
+  const [authGateTarget, setAuthGateTarget] = useState(null);
   const [submittedKeys, setSubmittedKeys] = useState(() => new Set());
   const [applyNotice, setApplyNotice] = useState("");
 
   function openApplication(target) {
     setApplyNotice("");
+    if (!isCustomerAuthenticated()) {
+      setAuthGateTarget(target);
+      return;
+    }
     setApplyTarget(target);
+  }
+
+  function closeAuthGate() {
+    setAuthGateTarget(null);
+  }
+
+  function continueAfterAuth() {
+    const next = authGateTarget;
+    setAuthGateTarget(null);
+    if (next) setApplyTarget(next);
   }
 
   function markSubmitted(target) {
@@ -232,6 +249,12 @@ export default function HeroMatchResults({ loading, matches, routeContext }) {
         </div>
       </div>
 
+      <HeroAuthGateModal
+        open={Boolean(authGateTarget)}
+        targetLabel={authGateTarget?.displayName ?? ""}
+        onClose={closeAuthGate}
+        onAuthenticated={continueAfterAuth}
+      />
       <HeroApplicationModal
         open={Boolean(applyTarget)}
         target={applyTarget}

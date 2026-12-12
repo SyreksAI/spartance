@@ -1,17 +1,12 @@
 import { api } from "./api.js";
-
-const AUTH_KEY = "marshrut_auth";
+import { readPlatformAuth } from "./platformAuth.js";
 
 export function readApplicantDefaults() {
-  try {
-    const auth = JSON.parse(localStorage.getItem(AUTH_KEY));
-    return {
-      name: auth?.displayName || auth?.company || "",
-      contact: auth?.email || "",
-    };
-  } catch {
-    return { name: "", contact: "" };
-  }
+  const auth = readPlatformAuth();
+  return {
+    name: auth?.displayName || auth?.company || "",
+    contact: auth?.email || "",
+  };
 }
 
 /**

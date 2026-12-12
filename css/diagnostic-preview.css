@@ -797,20 +797,174 @@
   font-weight: 600;
 }
 
-.hero-application-modal__panel {
-  max-width: min(420px, calc(100vw - 24px));
+.hero-auth-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1950;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  pointer-events: none;
 }
 
-.hero-application-modal__lead {
-  margin: 0 var(--space-4) var(--space-3);
+.hero-auth-overlay__backdrop {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  pointer-events: auto;
+  background: rgb(15 23 42 / 32%);
+  backdrop-filter: blur(2px);
+}
+
+.hero-auth-overlay__dialog {
+  position: relative;
+  z-index: 1;
+  width: min(440px, 100%);
+  max-height: min(90vh, 720px);
+  overflow: auto;
+  pointer-events: auto;
+  border-radius: var(--radius-lg, 16px);
+  box-shadow: 0 24px 64px rgb(15 23 42 / 28%);
+}
+
+.hero-auth-overlay__inner {
+  position: relative;
+}
+
+.hero-auth-overlay__close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 72%);
+  color: var(--text-muted);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hero-auth-overlay__close:hover {
+  color: var(--text);
+  background: #fff;
+}
+
+.hero-auth-overlay__kicker {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent, #2563eb);
+}
+
+.hero-auth-overlay__title {
+  margin: 0 0 var(--space-2);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.hero-auth-overlay__lead {
+  margin: 0 0 var(--space-3);
   font-size: var(--text-caption);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.hero-auth-overlay__form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.hero-auth-overlay__error {
+  margin: 0;
+  color: #b91c1c;
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+.hero-auth-overlay__hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.hero-application-modal__dialog {
+  padding: var(--space-4);
+  background: #fff;
+  border: 1px solid rgb(148 163 184 / 35%);
+}
+
+.hero-application-modal__target {
+  display: grid;
+  gap: 4px;
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgb(239 246 255 / 95%), rgb(255 255 255 / 98%));
+  border: 1px solid rgb(191 219 254 / 80%);
+}
+
+.hero-application-modal__target-kind {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent, #2563eb);
+}
+
+.hero-application-modal__target-name {
+  font-size: var(--text-body);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.hero-application-modal__target-match {
+  font-size: var(--text-caption);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.hero-application-modal__from {
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border, rgb(226 232 240));
+}
+
+.hero-application-modal__from-label {
+  margin: 0 0 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.hero-application-modal__from-value {
+  margin: 0;
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.hero-application-modal__note {
+  margin: 0;
+  font-size: 11px;
   line-height: 1.45;
 }
 
 .hero-application-modal__form {
   display: grid;
   gap: var(--space-3);
-  padding: 0 var(--space-4) var(--space-4);
 }
 
 .hero-application-modal__field {
@@ -828,8 +982,13 @@
 
 .hero-application-modal__actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-2);
+}
+
+.hero-application-modal__actions .btn-primary {
+  min-width: 168px;
 }
 
 .hero-match-card__cta {
