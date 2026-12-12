@@ -41,16 +41,40 @@ export default function HeroMatchResults({ loading, matches }) {
 
   if (!matches) return null;
 
-  const { solutions, executors } = matches;
+  const { summary, solutions, executors } = matches;
 
   return (
     <section className="hero-match" aria-label="Подобранные решения и исполнители">
       <header className="hero-match__head">
         <h2 className="hero-match__title">Варианты из каталога под вашу задачу</h2>
         <p className="hero-match__lead text-muted">
-          Сортировка по близости к проблеме и предложенному решению. У каждой позиции — свой процент метча.
+          Сортировка по близости к диагностике (проблема, потери, слепые зоны, решение, эффект). У каждой позиции — процент метча и краткий разбор.
         </p>
       </header>
+
+      {summary ? (
+        <aside className="hero-match-summary" aria-label="Статистика подбора">
+          <p className="hero-match-summary__text">{summary.rationale}</p>
+          <ul className="hero-match-summary__stats">
+            <li>
+              <span className="hero-match-summary__value">{summary.tokenCount}</span>
+              <span className="hero-match-summary__key">признаков из маршрута</span>
+            </li>
+            <li>
+              <span className="hero-match-summary__value">{summary.catalogSolutions}</span>
+              <span className="hero-match-summary__key">решений в выборке</span>
+            </li>
+            <li>
+              <span className="hero-match-summary__value">{summary.topSolutionPercent}%</span>
+              <span className="hero-match-summary__key">лучший метч · решение</span>
+            </li>
+            <li>
+              <span className="hero-match-summary__value">{summary.topExecutorPercent}%</span>
+              <span className="hero-match-summary__key">лучший метч · исполнитель</span>
+            </li>
+          </ul>
+        </aside>
+      ) : null}
 
       <div className="hero-match__columns">
         <div>
@@ -71,6 +95,16 @@ export default function HeroMatchResults({ loading, matches }) {
                   {formatSolutionPrice(solution.price)} · запуск {solution.launch}
                   {solution.integrations ? <> · {solution.integrations}</> : null}
                 </p>
+                {solution.matchReason ? (
+                  <p className="hero-match-card__reason">{solution.matchReason}</p>
+                ) : null}
+                {solution.matchSignals?.length ? (
+                  <ul className="hero-match-signals" aria-label="Совпавшие признаки">
+                    {solution.matchSignals.map((signal) => (
+                      <li key={signal}>{signal}</li>
+                    ))}
+                  </ul>
+                ) : null}
                 <StarRating value={solution.rating ?? 4.5} label="Оценка решения в каталоге" />
                 <a className="btn btn-secondary btn-sm" href="marketplace.html">
                   Подробнее в каталоге
@@ -97,6 +131,16 @@ export default function HeroMatchResults({ loading, matches }) {
                 <p className="hero-match-card__facts">
                   {executor.pilots} пилот(ов) · срок ~{executor.avgWeeks} нед. · {executor.industries.join(", ")}
                 </p>
+                {executor.matchReason ? (
+                  <p className="hero-match-card__reason">{executor.matchReason}</p>
+                ) : null}
+                {executor.matchSignals?.length ? (
+                  <ul className="hero-match-signals" aria-label="Совпавшие признаки">
+                    {executor.matchSignals.map((signal) => (
+                      <li key={signal}>{signal}</li>
+                    ))}
+                  </ul>
+                ) : null}
                 <a className="btn btn-ghost btn-sm" href="app/executors.html">
                   Профиль в кабинете
                 </a>

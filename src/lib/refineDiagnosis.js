@@ -1,9 +1,13 @@
 import { analyzeProblem } from "./analyzeProblem.js";
+import { attachDiagnosisInsights } from "./diagnosisInsights.js";
 import { diagnoseViaApi } from "./diagnoseApi.js";
 
 export function buildRefinePrompt(preview, userMessage) {
   const lines = [
     `Бизнес-задача: ${preview.problem}`,
+    `Формулировка для ЛПР: ${preview.problemFraming ?? preview.problem}`,
+    `Что теряем: ${preview.losses ?? "уточнить"}`,
+    `Слепые зоны: ${preview.blindSpots ?? "уточнить"}`,
     `Текущее решение платформы: ${preview.solution}`,
     `Ожидаемый эффект: ${preview.effect}`,
     `Пилот: ${preview.pilot}`,
@@ -21,8 +25,14 @@ export async function refineDiagnosis(preview, userMessage) {
   const problem = buildRefinePrompt(preview, userMessage);
   try {
     const data = await diagnoseViaApi(problem);
-    return { ...data, source: data.source ?? "gigachat" };
+    return attachDiagnosisInsights(
+      { ...data, source: data.source ?? "gigachat" },
+      preview.problem,
+    );
   } catch {
-    return { ...analyzeProblem(problem), source: "offline" };
+    return attachDiagnosisInsights(
+      { ...analyzeProblem(problem), source: "offline" },
+      preview.problem,
+    );
   }
 }

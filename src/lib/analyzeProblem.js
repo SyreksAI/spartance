@@ -1,3 +1,5 @@
+import { attachDiagnosisInsights } from "./diagnosisInsights.js";
+
 const scenarios = [
   {
     match: (t) => /лид|мессендж|whatsapp|telegram|воронк/.test(t),
@@ -78,11 +80,13 @@ export function analyzeProblem(text) {
   const trimmed = text.trim();
   const t = trimmed.toLowerCase();
   const scenario = scenarios.find((s) => s.match(t));
-  if (scenario) return withTzDraft(scenario.build(trimmed));
-  return withTzDraft({
-    problem: trimmed,
-    solution: "Пилотный сценарий автоматизации с ИИ под ваш процесс (уточнение на шаге 2)",
-    effect: "Ориентир эффекта после уточнения данных · демо-оценка",
-    pilot: "14 дней · согласованный KPI · масштаб по результатам пилота",
-  });
+  const base = scenario
+    ? scenario.build(trimmed)
+    : {
+        problem: trimmed,
+        solution: "Пилотный сценарий автоматизации с ИИ под ваш процесс (уточнение на шаге 2)",
+        effect: "Ориентир эффекта после уточнения данных · демо-оценка",
+        pilot: "14 дней · согласованный KPI · масштаб по результатам пилота",
+      };
+  return attachDiagnosisInsights(withTzDraft(base), trimmed);
 }

@@ -11,6 +11,9 @@ const SYSTEM_PROMPT = `Ты — Senior Product Manager и системный а�
 Ответь ТОЛЬКО валидным JSON (без markdown-обёртки вокруг всего ответа), поля:
 {
   "problem":"краткое переформулирование проблемы",
+  "problemFraming":"1–2 предложения: чёткая бизнес-формулировка проблемы для ЛПР",
+  "losses":"что теряем в деньгах/времени/рисках (конкретно, с ориентирами)",
+  "blindSpots":"о чём заказчик часто не догадывается (скрытый изъян процесса)",
   "solution":"предлагаемое ИИ-решение",
   "effect":"оценка эффекта с цифрами",
   "pilot":"параметры пилота: срок, объём, KPI",
@@ -206,7 +209,28 @@ function normalizeDiagnosis(raw, fallbackProblem) {
       `${effect} · ${pilot}`
     ) || `${effect} · ${pilot}`;
 
-  return { problem, solution, effect, pilot, tzSummary, tzMarkdown, source: "gigachat" };
+  const problemFraming = fieldToText(raw?.problemFraming, problem);
+  const losses = fieldToText(
+    raw?.losses,
+    "Потери времени и конверсии до уточнения KPI на Discovery."
+  );
+  const blindSpots = fieldToText(
+    raw?.blindSpots,
+    "Часть издержек скрыта в ручных передачах между ролями и не попадает в отчёты."
+  );
+
+  return {
+    problem,
+    problemFraming,
+    losses,
+    blindSpots,
+    solution,
+    effect,
+    pilot,
+    tzSummary,
+    tzMarkdown,
+    source: "gigachat",
+  };
 }
 
 export async function diagnoseProblem(problemText) {

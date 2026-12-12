@@ -116,9 +116,9 @@ export default function HeroRefineChat({ open, preview, onClose, onPreviewUpdate
             id={`${titleId}-input`}
             ref={inputRef}
             className="input hero-refine-chat__input"
-            rows={3}
+            rows={2}
             maxLength={800}
-            placeholder="Например: нужна интеграция с Битрикс24 и ответ в Telegram за 30 секунд"
+            placeholder="Заметки, вопросы, дополнения…"
             value={draft}
             disabled={busy || parentBusy}
             onChange={(event) => setDraft(event.target.value)}

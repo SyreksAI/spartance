@@ -113,12 +113,23 @@ function tokenize(text) {
     .filter((w) => w.length > 2);
 }
 
-function buildCorpus(problem, platformSolution, effect) {
-  return [...new Set([
-    ...tokenize(problem),
-    ...tokenize(platformSolution),
-    ...tokenize(effect),
-  ])];
+function buildCorpus(context) {
+  const blob = [
+    context.problem,
+    context.problemFraming,
+    context.losses,
+    context.blindSpots,
+    context.solution,
+    context.effect,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return [...new Set(tokenize(blob))];
+}
+
+function tokensInBlob(blob, tokens) {
+  const lower = blob.toLowerCase();
+  return tokens.filter((token) => lower.includes(token));
 }
 
 function rawSolutionScore(item, tokens) {
@@ -144,17 +155,65 @@ function rawExecutorScore(item, tokens) {
   return hits * 16 + item.rating * 4;
 }
 
-function attachMatchPercents(items, rawScores) {
+function buildSolutionMatchReason(item, tokens, context) {
+  const blob = `${item.name} ${item.description} ${item.category} ${(item.keywords ?? []).join(" ")}`;
+  const signals = tokensInBlob(blob, tokens).slice(0, 5);
+  const platformSolution = (context.solution ?? "").toLowerCase();
+  const aligns =
+    platformSolution.length > 8 &&
+    (item.name.toLowerCase().includes(platformSolution.slice(0, 12)) ||
+      platformSolution.includes(item.name.toLowerCase().slice(0, 12)));
+
+  const parts = [];
+  if (signals.length) {
+    parts.push(`в карточке совпали признаки из диагностики (${signals.join(", ")})`);
+  }
+  if (aligns) {
+    parts.push("направление совпадает с предложенным ИИ-решением в маршруте");
+  }
+  parts.push(`категория «${item.category}»`);
+  parts.push(`рейтинг ${item.rating ?? "—"} в каталоге`);
+
+  return {
+    matchReason:
+      parts.length > 0
+        ? `Почему в топ‑3: ${parts.join("; ")}.`
+        : "Почему в топ‑3: высокий рейтинг и близость к типовым сценариям пилота.",
+    matchSignals: signals,
+  };
+}
+
+function buildExecutorMatchReason(item, tokens, context) {
+  const blob = `${item.name} ${item.focus} ${item.industries.join(" ")} ${(item.keywords ?? []).join(" ")}`;
+  const signals = tokensInBlob(blob, tokens).slice(0, 5);
+  const parts = [];
+  if (signals.length) {
+    parts.push(`профиль пересекается с задачей (${signals.join(", ")})`);
+  }
+  parts.push(`фокус: ${item.focus}`);
+  parts.push(`${item.pilots} завершённых пилот(ов), срок ~${item.avgWeeks} нед.`);
+  if (context.effect) {
+    parts.push("учтён заявленный эффект из маршрута при скоринге");
+  }
+
+  return {
+    matchReason: `Почему рекомендуем: ${parts.join("; ")}.`,
+    matchSignals: signals,
+  };
+}
+
+function attachMatchPercents(items, rawScores, metaFn, tokens, context) {
   const max = Math.max(...rawScores, 1);
   return items.map((item, index) => {
     const ratio = rawScores[index] / max;
     const tapered = ratio - index * 0.04;
     const matchPercent = Math.min(97, Math.max(54, Math.round(56 + tapered * 40)));
-    return { ...item, matchPercent };
+    const meta = metaFn(item, tokens, context);
+    return { ...item, matchPercent, ...meta };
   });
 }
 
-function rankSolutions(solutions, corpusTokens) {
+function rankSolutions(solutions, corpusTokens, context) {
   const scored = solutions.map((item) => ({
     item,
     raw: rawSolutionScore(item, corpusTokens),
@@ -164,10 +223,13 @@ function rankSolutions(solutions, corpusTokens) {
   return attachMatchPercents(
     top.map((entry) => entry.item),
     top.map((entry) => entry.raw),
+    buildSolutionMatchReason,
+    corpusTokens,
+    context,
   );
 }
 
-function rankExecutors(executors, corpusTokens) {
+function rankExecutors(executors, corpusTokens, context) {
   const scored = executors.map((item) => ({
     item,
     raw: rawExecutorScore(item, corpusTokens),
@@ -177,6 +239,9 @@ function rankExecutors(executors, corpusTokens) {
   return attachMatchPercents(
     top.map((entry) => entry.item),
     top.map((entry) => entry.raw),
+    buildExecutorMatchReason,
+    corpusTokens,
+    context,
   );
 }
 
@@ -189,11 +254,36 @@ function dedupeSolutions(list) {
   return [...byId.values()];
 }
 
+function buildMatchSummary(corpusTokens, catalogSize, solutions, executors) {
+  return {
+    tokenCount: corpusTokens.length,
+    catalogSolutions: catalogSize,
+    catalogExecutors: HERO_DEMO_EXECUTORS.length,
+    topSolutionPercent: solutions[0]?.matchPercent ?? 0,
+    topExecutorPercent: executors[0]?.matchPercent ?? 0,
+    rationale:
+      `Проанализировали ${corpusTokens.length} смысловых признаков из диагностики ` +
+      `(формулировка проблемы, что теряем, слепые зоны, решение и эффект). ` +
+      `В выборке каталога — ${catalogSize} решений; показаны 3 с наибольшим скорингом близости к вашему маршруту ` +
+      `(лучший метч по решению — ${solutions[0]?.matchPercent ?? "—"}%, по исполнителю — ${executors[0]?.matchPercent ?? "—"}%).`,
+  };
+}
+
 export function formatSolutionPrice(value) {
   return CURRENCY.format(value);
 }
 
-export async function fetchHeroMatches({ problem, solution, effect }) {
+/**
+ * @param {{
+ *   problem?: string;
+ *   problemFraming?: string;
+ *   losses?: string;
+ *   blindSpots?: string;
+ *   solution?: string;
+ *   effect?: string;
+ * }} context
+ */
+export async function fetchHeroMatches(context) {
   let fromApi = [];
   try {
     fromApi = await api("/api/catalog/solutions");
@@ -201,14 +291,18 @@ export async function fetchHeroMatches({ problem, solution, effect }) {
     fromApi = [];
   }
 
-  const corpus = buildCorpus(problem, solution, effect);
+  const corpus = buildCorpus(context);
   const merged = dedupeSolutions([
     ...fromApi.filter((s) => s.published !== false),
     ...FALLBACK_SOLUTIONS,
   ]);
 
+  const solutions = rankSolutions(merged, corpus, context);
+  const executors = rankExecutors(HERO_DEMO_EXECUTORS, corpus, context);
+
   return {
-    solutions: rankSolutions(merged, corpus),
-    executors: rankExecutors(HERO_DEMO_EXECUTORS, corpus),
+    summary: buildMatchSummary(corpus, merged.length, solutions, executors),
+    solutions,
+    executors,
   };
 }

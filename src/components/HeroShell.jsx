@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { analyzeProblem } from "../lib/analyzeProblem.js";
+import { attachDiagnosisInsights } from "../lib/diagnosisInsights.js";
 import { diagnoseViaApi } from "../lib/diagnoseApi.js";
 import HeroMatchResults from "./HeroMatchResults.jsx";
 import HeroRefineChat from "./HeroRefineChat.jsx";
@@ -23,6 +24,15 @@ const PLATFORM_OFFER = {
 const SHOWCASE_PROBLEM_MS = 5500;
 
 function buildShowcasePreview(problem) {
+  const insights = attachDiagnosisInsights(
+    {
+      problem,
+      solution: PLATFORM_OFFER.solution,
+      effect: PLATFORM_OFFER.effect,
+      pilot: PLATFORM_OFFER.pilot,
+    },
+    problem,
+  );
   return {
     ready: false,
     loading: false,
@@ -31,6 +41,9 @@ function buildShowcasePreview(problem) {
     progress: "28%",
     stage: "Этап 1 из 4 · так платформа связывает задачу с внедрением ИИ",
     problem,
+    problemFraming: insights.problemFraming,
+    losses: insights.losses,
+    blindSpots: insights.blindSpots,
     solution: PLATFORM_OFFER.solution,
     tzSummary: PLATFORM_OFFER.tzSummary,
     tzMarkdown: "",
@@ -127,6 +140,7 @@ export default function HeroShell({ compact = false }) {
       data = analyzeProblem(trimmed);
     }
 
+    data = attachDiagnosisInsights(data, trimmed);
     applyDiagnosisToPreview(data, { fromSurvey, fromGiga });
   }
 
@@ -151,6 +165,9 @@ export default function HeroShell({ compact = false }) {
             ? "Этап 2 из 4 · ТЗ и расчёт · GigaChat"
             : "Этап 2 из 4 · черновик (офлайн, API недоступен)",
       problem: data.problem,
+      problemFraming: data.problemFraming,
+      losses: data.losses,
+      blindSpots: data.blindSpots,
       solution: data.solution,
       tzSummary: data.tzSummary ?? data.effect,
       tzMarkdown: data.tzMarkdown ?? "",
@@ -179,6 +196,9 @@ export default function HeroShell({ compact = false }) {
     try {
       const matches = await fetchHeroMatches({
         problem: preview.problem,
+        problemFraming: preview.problemFraming,
+        losses: preview.losses,
+        blindSpots: preview.blindSpots,
         solution: preview.solution,
         effect: preview.effect,
       });
@@ -190,7 +210,7 @@ export default function HeroShell({ compact = false }) {
         stage: "Этап 3 из 4 · каталог решений и исполнителей",
       }));
     } catch {
-      setMatchResults({ solutions: [], executors: [] });
+      setMatchResults({ summary: null, solutions: [], executors: [] });
     } finally {
       setMatchLoading(false);
     }
@@ -374,7 +394,25 @@ export default function HeroShell({ compact = false }) {
                 <dl className="preview-row preview-row--problem">
                   <dt>Проблема</dt>
                   <dd id="outProblem" className={placeholderClass(preview.problem)}>
-                    {preview.problem}
+                    <p className="preview-problem-lead">
+                      {preview.problemFraming || preview.problem}
+                    </p>
+                    {preview.ready && (preview.losses || preview.blindSpots) ? (
+                      <nav className="preview-problem-insights" aria-label="ИИ-анализ проблемы">
+                        {preview.losses ? (
+                          <div className="preview-insight preview-insight--loss">
+                            <span className="preview-insight__label">Что теряем</span>
+                            <p>{preview.losses}</p>
+                          </div>
+                        ) : null}
+                        {preview.blindSpots ? (
+                          <div className="preview-insight preview-insight--blind">
+                            <span className="preview-insight__label">О чём часто не догадываются</span>
+                            <p>{preview.blindSpots}</p>
+                          </div>
+                        ) : null}
+                      </nav>
+                    ) : null}
                   </dd>
                 </dl>
                 <span className="preview-route-arrow" aria-hidden="true">
